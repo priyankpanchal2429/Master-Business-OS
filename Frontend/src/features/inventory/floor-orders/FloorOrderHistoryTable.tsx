@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-    RiArrowDownSLine,
     RiDeleteBin6Line,
     RiEyeLine,
     RiHistoryLine,
@@ -36,14 +35,16 @@ import { Tooltip, TooltipTrigger } from '@/components/base/tooltip/tooltip';
 import { ChevronSortDown } from '@/components/foundations/icons/chevrons';
 import { cx } from '@/utils/cx';
 import {
+    formatFloorOrderDate,
+    formatFloorOrderTime,
     formatFloorOrderTimestamp,
     formatModelAndSize,
     getEffectiveReceivedQty,
     groupHistoryOrdersByVendor,
+    groupVendorOrdersByArrivalDate,
     normalizeVendorName,
     type FloorOrder,
 } from '../floorOrder.service';
-import { FloorOrderStatusChip } from './FloorOrderStatusChip';
 
 interface FloorOrderHistoryTableProps {
     orders: FloorOrder[];
@@ -88,45 +89,21 @@ const renderItemSpecCell = (order: FloorOrder) => {
     );
 };
 
-const renderQtyCell = (order: FloorOrder) => {
+const renderQtyCell = (order: FloorOrder, includeUnitSuffix = false) => {
     const ordered = order.quantity;
     const received = getEffectiveReceivedQty(order);
     const isShort = received < ordered;
     return (
         <div className="flex items-center gap-1.5 tabular-nums">
             <span className="text-body-medium text-text-primary">{received}</span>
-            <span className="text-caption-1-regular text-text-tertiary">/ {ordered}</span>
+            <span className="text-caption-1-regular text-text-tertiary">
+                / {ordered}
+                {includeUnitSuffix ? ' qty' : ''}
+            </span>
             {isShort && (
                 <Chip variant="caption" color="yellow">
                     Short
                 </Chip>
-            )}
-        </div>
-    );
-};
-
-const renderCompletedAtCell = (order: FloorOrder) => (
-    <div className="flex flex-col">
-        <span className="text-body-regular text-text-primary tabular-nums">
-            {formatFloorOrderTimestamp(order.completed_at || order.updatedAt)}
-        </span>
-        {order.completed_by && (
-            <span className="text-caption-1-regular text-text-tertiary">
-                by {order.completed_by}
-            </span>
-        )}
-    </div>
-);
-
-const renderStatusNotesCell = (order: FloorOrder) => {
-    const remark = order.completion_notes || order.notes;
-    return (
-        <div className="flex min-w-0 flex-col items-start gap-1">
-            <FloorOrderStatusChip status={order.status} />
-            {remark && (
-                <span className="max-w-[200px] truncate text-caption-1-regular text-text-secondary">
-                    {remark}
-                </span>
             )}
         </div>
     );
@@ -173,8 +150,9 @@ const renderRowActionsCell = (
 );
 
 /**
- * Completed floor-order history grouped by Vendor by default for fast lookup,
- * with a toggle to view a flat chronological arrival timeline.
+ * Clean Option A Floor Order History:
+ * Left sticky Vendor Directory + right date-grouped arrival ledger by default,
+ * with a 1-click toggle to view a flat chronological Timeline table.
  */
 export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
     orders,
@@ -186,10 +164,7 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
     onDelete,
 }) => {
     const [viewMode, setViewMode] = useState<HistoryViewMode>('vendor');
-    const [focusedVendor, setFocusedVendor] = useState<string>('');
-    const [collapsedVendors, setCollapsedVendors] = useState<ReadonlySet<string>>(
-        () => new Set(),
-    );
+    const [selectedVendorName, setSelectedVendorName] = useState<string>('');
     const [sorting, setSorting] = useState<SortingState>([
         { id: 'completedAt', desc: true },
     ]);
@@ -207,47 +182,32 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
         [orders, canonicalVendorNames],
     );
 
-    const activeFocusedVendor =
-        focusedVendor &&
-        vendorGroups.some((g) => g.vendorName.toLowerCase() === focusedVendor.toLowerCase())
-            ? focusedVendor
-            : '';
+    const activeGroup = useMemo(() => {
+        if (vendorGroups.length === 0) return null;
+        if (selectedVendorName) {
+            const match = vendorGroups.find(
+                (g) => g.vendorName.toLowerCase() === selectedVendorName.toLowerCase(),
+            );
+            if (match) return match;
+        }
+        return vendorGroups[0];
+    }, [vendorGroups, selectedVendorName]);
 
-    const visibleVendorGroups = useMemo(() => {
-        if (!activeFocusedVendor) return vendorGroups;
-        return vendorGroups.filter(
-            (g) => g.vendorName.toLowerCase() === activeFocusedVendor.toLowerCase(),
-        );
-    }, [vendorGroups, activeFocusedVendor]);
-
-    const vendorQuickChips = useMemo(
-        () =>
-            vendorGroups
-                .slice()
-                .sort((a, b) => a.vendorName.localeCompare(b.vendorName)),
-        [vendorGroups],
+    const activeDateBatches = useMemo(
+        () => (activeGroup ? groupVendorOrdersByArrivalDate(activeGroup.orders) : []),
+        [activeGroup],
     );
 
-    const areAllCollapsed =
-        visibleVendorGroups.length > 0 &&
-        visibleVendorGroups.every((g) => collapsedVendors.has(g.vendorName));
-
-    const toggleVendorCollapse = (vendorName: string) => {
-        setCollapsedVendors((prev) => {
-            const next = new Set(prev);
-            if (next.has(vendorName)) next.delete(vendorName);
-            else next.add(vendorName);
-            return next;
-        });
-    };
-
-    const toggleAllVendorCards = () => {
-        if (areAllCollapsed) {
-            setCollapsedVendors(new Set());
-        } else {
-            setCollapsedVendors(new Set(visibleVendorGroups.map((g) => g.vendorName)));
-        }
-    };
+    const activeAllChecked = Boolean(
+        activeGroup &&
+            activeGroup.orders.length > 0 &&
+            activeGroup.orders.every((o) => selectedIds.has(o._id)),
+    );
+    const activeSomeChecked = Boolean(
+        activeGroup &&
+            activeGroup.orders.some((o) => selectedIds.has(o._id)) &&
+            !activeAllChecked,
+    );
 
     const columns = useMemo<ColumnDef<FloorOrder>[]>(
         () => [
@@ -271,20 +231,42 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
                 id: 'quantity',
                 accessorFn: (row) => getEffectiveReceivedQty(row),
                 header: 'Arrived / Ordered',
-                cell: ({ row }) => renderQtyCell(row.original),
+                cell: ({ row }) => renderQtyCell(row.original, false),
             },
             {
                 id: 'completedAt',
                 accessorFn: (row) => getOrderArrivalMs(row),
                 header: 'Arrived at',
-                cell: ({ row }) => renderCompletedAtCell(row.original),
+                cell: ({ row }) => (
+                    <div className="flex flex-col">
+                        <span className="text-body-regular text-text-primary tabular-nums">
+                            {formatFloorOrderTimestamp(
+                                row.original.completed_at || row.original.updatedAt,
+                            )}
+                        </span>
+                        {row.original.completed_by && (
+                            <span className="text-caption-1-regular text-text-tertiary">
+                                by {row.original.completed_by}
+                            </span>
+                        )}
+                    </div>
+                ),
             },
             {
-                id: 'status',
-                accessorFn: (row) => row.status,
-                header: 'Status & notes',
+                id: 'notes',
+                accessorFn: (row) => row.completion_notes || row.notes || '',
+                header: 'Notes',
                 enableSorting: false,
-                cell: ({ row }) => renderStatusNotesCell(row.original),
+                cell: ({ row }) => {
+                    const remark = (row.original.completion_notes || row.original.notes || '').trim();
+                    return remark ? (
+                        <span className="max-w-[220px] truncate text-caption-1-regular text-text-secondary">
+                            {remark}
+                        </span>
+                    ) : (
+                        <span className="text-caption-1-regular text-text-tertiary">—</span>
+                    );
+                },
             },
             {
                 id: 'actions',
@@ -319,415 +301,374 @@ export const FloorOrderHistoryTable: React.FC<FloorOrderHistoryTableProps> = ({
         vendor: 'w-[18%]',
         quantity: 'w-32',
         completedAt: 'w-44',
-        status: 'w-[18%]',
+        notes: 'w-[20%]',
         actions: 'w-24 text-end',
     };
 
-    return (
-        <div className="flex flex-col gap-3.5">
-            {/* History Controls & Quick Vendor Jump Bar */}
-            <div className="flex flex-col gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-3.5 sm:px-4">
-                <div className="flex flex-wrap items-center justify-between gap-2.5">
+    const viewToggle = (
+        <SegmentedControl
+            aria-label="History grouping mode"
+            selectedKeys={[viewMode]}
+            onSelectionChange={(keys) => {
+                const next = Array.from(keys)[0] as HistoryViewMode | undefined;
+                if (next === 'vendor' || next === 'timeline') {
+                    setViewMode(next);
+                }
+            }}
+        >
+            <SegmentedControlItem id="vendor">By Vendor</SegmentedControlItem>
+            <SegmentedControlItem id="timeline">All Timeline</SegmentedControlItem>
+        </SegmentedControl>
+    );
+
+    if (viewMode === 'timeline') {
+        return (
+            <div className="flex flex-col gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-4 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                     <div className="flex items-center gap-2">
-                        <RiHistoryLine className="size-4 text-foreground-icon-secondary" aria-hidden />
+                        <RiHistoryLine
+                            className="size-4 text-foreground-icon-secondary"
+                            aria-hidden
+                        />
                         <span className="text-body-medium text-text-primary">
-                            Completed arrival log
+                            All completed arrivals
                         </span>
                         <Chip variant="caption" color="neutral">
-                            {orders.length} {orders.length === 1 ? 'record' : 'records'} ·{' '}
-                            {vendorGroups.length} {vendorGroups.length === 1 ? 'vendor' : 'vendors'}
+                            {orders.length} {orders.length === 1 ? 'record' : 'records'}
                         </Chip>
                     </div>
-
-                    <div className="flex items-center gap-2.5">
-                        <span className="hidden text-caption-1-regular text-text-tertiary md:inline">
-                            Click any row to inspect timeline
-                        </span>
-                        <SegmentedControl
-                            aria-label="History grouping mode"
-                            selectedKeys={[viewMode]}
-                            onSelectionChange={(keys) => {
-                                const next = Array.from(keys)[0] as HistoryViewMode | undefined;
-                                if (next === 'vendor' || next === 'timeline') {
-                                    setViewMode(next);
-                                }
-                            }}
-                        >
-                            <SegmentedControlItem id="vendor">By Vendor</SegmentedControlItem>
-                            <SegmentedControlItem id="timeline">Timeline</SegmentedControlItem>
-                        </SegmentedControl>
-                    </div>
+                    {viewToggle}
                 </div>
 
-                {viewMode === 'vendor' && vendorGroups.length > 1 && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator-border pt-2.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => setFocusedVendor('')}
-                                className={cx(
-                                    'cursor-pointer rounded-full border px-2.5 py-1 text-caption-1-medium transition-colors',
-                                    !activeFocusedVendor
-                                        ? 'border-accent-600 bg-accent-600 text-white'
-                                        : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-border-button-hover hover:text-text-primary',
-                                )}
-                            >
-                                All vendors ({orders.length})
-                            </button>
-                            {vendorQuickChips.map((group) => {
-                                const isActive =
-                                    activeFocusedVendor.toLowerCase() ===
-                                    group.vendorName.toLowerCase();
+                <div className="overflow-x-auto">
+                    <Table
+                        aria-label="Completed floor orders timeline"
+                        size="sm"
+                        selectionMode="none"
+                        className="min-w-[840px] table-fixed"
+                        onRowAction={(key) => {
+                            const found = orders.find((o) => o._id === String(key));
+                            if (found) onInspect(found);
+                        }}
+                    >
+                        <TableHeader>
+                            <TableColumn id="select" className="w-10">
+                                <Checkbox
+                                    slot={null}
+                                    aria-label="Select all visible history orders"
+                                    isSelected={allPageSelected}
+                                    isIndeterminate={somePageSelected}
+                                    onChange={() => onToggleSelectAllVisible(pageOrders)}
+                                    size="sm"
+                                />
+                            </TableColumn>
+                            {table.getHeaderGroups()[0].headers.map((header) => {
+                                const canSort = header.column.getCanSort();
+                                const sorted = header.column.getIsSorted();
+                                const isActions = header.id === 'actions';
                                 return (
-                                    <button
-                                        key={group.vendorName}
-                                        type="button"
-                                        onClick={() =>
-                                            setFocusedVendor((prev) =>
-                                                prev.toLowerCase() === group.vendorName.toLowerCase()
-                                                    ? ''
-                                                    : group.vendorName,
-                                            )
-                                        }
-                                        className={cx(
-                                            'cursor-pointer rounded-full border px-2.5 py-1 text-caption-1-medium transition-colors tabular-nums',
-                                            isActive
-                                                ? 'border-accent-600 bg-accent-600 text-white'
-                                                : 'border-border-button-default bg-background-secondary-default text-text-secondary hover:border-border-button-hover hover:text-text-primary',
-                                        )}
+                                    <TableColumn
+                                        key={header.id}
+                                        id={header.id}
+                                        isRowHeader={header.id === 'item'}
+                                        className={cx(colWidths[header.id], isActions && 'text-end')}
                                     >
-                                        {group.vendorName} ({group.orders.length})
-                                    </button>
+                                        {canSort ? (
+                                            <button
+                                                type="button"
+                                                onClick={header.column.getToggleSortingHandler()}
+                                                className="inline-flex cursor-pointer items-center gap-1 outline-none hover:text-text-primary focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                                            >
+                                                {flexRender(
+                                                    header.column.columnDef.header,
+                                                    header.getContext(),
+                                                )}
+                                                <SortChevron dir={sorted} />
+                                            </button>
+                                        ) : isActions ? (
+                                            <span className="block text-end">Actions</span>
+                                        ) : (
+                                            flexRender(
+                                                header.column.columnDef.header,
+                                                header.getContext(),
+                                            )
+                                        )}
+                                    </TableColumn>
                                 );
                             })}
-                        </div>
+                        </TableHeader>
 
-                        {visibleVendorGroups.length > 1 && (
-                            <button
-                                type="button"
-                                onClick={toggleAllVendorCards}
-                                className="cursor-pointer text-caption-1-medium text-text-secondary hover:text-text-primary shrink-0"
-                            >
-                                {areAllCollapsed ? 'Expand all' : 'Collapse all'}
-                            </button>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            {viewMode === 'vendor' ? (
-                <div className="flex flex-col gap-3.5">
-                    {visibleVendorGroups.map((group) => {
-                        const isCollapsed = collapsedVendors.has(group.vendorName);
-                        const allChecked =
-                            group.orders.length > 0 &&
-                            group.orders.every((o) => selectedIds.has(o._id));
-                        const someChecked =
-                            group.orders.some((o) => selectedIds.has(o._id)) && !allChecked;
-                        const lastArrivedLabel = group.latestArrivalAt
-                            ? formatFloorOrderTimestamp(group.latestArrivalAt)
-                            : '';
-
-                        return (
-                            <section
-                                key={group.vendorName}
-                                className="overflow-hidden rounded-xl border border-border-button-default bg-background-primary-default shadow-2xs"
-                            >
-                                {/* Vendor History Card Header */}
-                                <div
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={() => toggleVendorCollapse(group.vendorName)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            toggleVendorCollapse(group.vendorName);
-                                        }
-                                    }}
-                                    className="flex cursor-pointer flex-wrap items-center justify-between gap-3 border-b border-separator-border bg-background-secondary-default px-4 py-3 sm:px-5"
-                                >
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <div
+                        <TableBody>
+                            {rows.map((row) => {
+                                const isChecked = selectedIds.has(row.original._id);
+                                return (
+                                    <TableRow
+                                        key={row.original._id}
+                                        id={row.original._id}
+                                        className={cx(
+                                            'cursor-pointer transition-colors duration-150',
+                                            isChecked && 'bg-background-secondary-default',
+                                        )}
+                                    >
+                                        <TableCell
                                             onClick={(e) => e.stopPropagation()}
-                                            className="flex items-center"
+                                            className="w-10"
                                         >
                                             <Checkbox
                                                 slot={null}
-                                                aria-label={`Select all arrived orders from ${group.vendorName}`}
-                                                isSelected={allChecked}
-                                                isIndeterminate={someChecked}
-                                                onChange={() => onToggleSelectAllVisible(group.orders)}
+                                                aria-label={`Select ${row.original.item_name}`}
+                                                isSelected={isChecked}
+                                                onChange={() => onToggleSelect(row.original._id)}
                                                 size="sm"
                                             />
-                                        </div>
-                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-body-medium text-accent-600">
-                                            {group.vendorName.charAt(0).toUpperCase()}
-                                        </div>
-                                        <div className="flex min-w-0 flex-col">
-                                            <div className="flex items-center gap-2">
-                                                <h4 className="truncate text-body-medium text-text-primary">
-                                                    {group.vendorName}
-                                                </h4>
-                                                {group.vendorName === 'Unassigned Vendor' && (
-                                                    <Chip variant="caption" color="yellow">
-                                                        Unassigned
-                                                    </Chip>
+                                        </TableCell>
+                                        {row.getVisibleCells().map((cell) => (
+                                            <TableCell
+                                                key={cell.id}
+                                                className={cx(
+                                                    cell.column.id === 'actions' && 'text-end',
                                                 )}
-                                            </div>
-                                            <p className="text-caption-1-regular text-text-secondary tabular-nums">
-                                                {group.orders.length}{' '}
-                                                {group.orders.length === 1 ? 'order' : 'orders'} ·{' '}
-                                                {group.receivedQtyTotal} arrived qty
-                                                {lastArrivedLabel
-                                                    ? ` · Last arrived ${lastArrivedLabel}`
-                                                    : ''}
-                                            </p>
-                                        </div>
-                                    </div>
+                                            >
+                                                {flexRender(
+                                                    cell.column.columnDef.cell,
+                                                    cell.getContext(),
+                                                )}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                );
+                            })}
+                        </TableBody>
+                    </Table>
+                </div>
 
-                                    <div className="flex items-center gap-2">
-                                        <Chip variant="caption" color="green">
-                                            Completed
-                                        </Chip>
-                                        <RiArrowDownSLine
-                                            className={cx(
-                                                'size-4 text-foreground-icon-secondary transition-transform duration-150',
-                                                isCollapsed && '-rotate-90',
-                                            )}
-                                            aria-hidden
-                                        />
+                {table.getPageCount() > 1 && (
+                    <div className="flex items-center justify-between border-t border-separator-border pt-3">
+                        <span className="text-caption-1-regular text-text-secondary">
+                            Page {pagination.pageIndex + 1} of {table.getPageCount()}
+                        </span>
+                        <Pagination
+                            page={pagination.pageIndex + 1}
+                            totalPages={table.getPageCount()}
+                            onChange={(nextPage) =>
+                                setPagination((prev) => ({
+                                    ...prev,
+                                    pageIndex: nextPage - 1,
+                                }))
+                            }
+                        />
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12">
+            {/* Left Column: Vendor Directory */}
+            <aside className="overflow-hidden rounded-xl border border-border-button-default bg-background-primary-default shadow-2xs lg:sticky lg:top-0 lg:col-span-4 xl:col-span-3">
+                <div className="flex items-center justify-between border-b border-separator-border px-3.5 py-2.5">
+                    <span className="text-body-2-medium text-text-primary">
+                        Vendors ({vendorGroups.length})
+                    </span>
+                    <span className="text-caption-1-regular text-text-tertiary tabular-nums">
+                        {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+                    </span>
+                </div>
+
+                <div className="flex max-h-[540px] flex-col gap-1 overflow-y-auto p-1.5">
+                    {vendorGroups.map((group) => {
+                        const isActive =
+                            activeGroup?.vendorName.toLowerCase() ===
+                            group.vendorName.toLowerCase();
+                        const lastDate = group.latestArrivalAt
+                            ? formatFloorOrderDate(group.latestArrivalAt)
+                            : '';
+
+                        return (
+                            <button
+                                key={group.vendorName}
+                                type="button"
+                                onClick={() => setSelectedVendorName(group.vendorName)}
+                                className={cx(
+                                    'flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border px-2.5 py-2 text-start transition-colors',
+                                    isActive
+                                        ? 'border-accent-200 bg-accent-50/70 dark:border-accent-800 dark:bg-accent-950/30'
+                                        : 'border-transparent hover:bg-background-secondary-default',
+                                )}
+                            >
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                    <span
+                                        className={cx(
+                                            'flex size-7 shrink-0 items-center justify-center rounded-md text-caption-1-semibold',
+                                            isActive
+                                                ? 'bg-accent-600 text-white'
+                                                : 'bg-background-secondary-default text-text-secondary',
+                                        )}
+                                    >
+                                        {group.vendorName.charAt(0).toUpperCase()}
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-body-2-medium text-text-primary">
+                                            {group.vendorName}
+                                        </p>
+                                        {lastDate && (
+                                            <p className="truncate text-caption-1-regular text-text-tertiary">
+                                                Last: {lastDate}
+                                            </p>
+                                        )}
                                     </div>
                                 </div>
 
-                                {/* Vendor History Items Table */}
-                                {!isCollapsed && (
-                                    <div className="overflow-x-auto">
-                                        <Table
-                                            aria-label={`Completed floor orders from ${group.vendorName}`}
-                                            size="sm"
-                                            selectionMode="none"
-                                            className="min-w-[740px] table-fixed"
-                                            onRowAction={(key) => {
-                                                const found = group.orders.find(
-                                                    (o) => o._id === String(key),
-                                                );
-                                                if (found) onInspect(found);
-                                            }}
-                                        >
-                                            <TableHeader>
-                                                <TableColumn id="select" className="w-10">
-                                                    <Checkbox
-                                                        slot={null}
-                                                        aria-label={`Select all ${group.vendorName} history rows`}
-                                                        isSelected={allChecked}
-                                                        isIndeterminate={someChecked}
-                                                        onChange={() =>
-                                                            onToggleSelectAllVisible(group.orders)
-                                                        }
-                                                        size="sm"
-                                                    />
-                                                </TableColumn>
-                                                <TableColumn id="item" isRowHeader className="w-[34%]">
-                                                    Item &amp; spec
-                                                </TableColumn>
-                                                <TableColumn id="quantity" className="w-32">
-                                                    Arrived / Ordered
-                                                </TableColumn>
-                                                <TableColumn id="completedAt" className="w-44">
-                                                    Arrived at
-                                                </TableColumn>
-                                                <TableColumn id="status" className="w-[22%]">
-                                                    Status &amp; notes
-                                                </TableColumn>
-                                                <TableColumn id="actions" className="w-24 text-end">
-                                                    <span className="block text-end">Actions</span>
-                                                </TableColumn>
-                                            </TableHeader>
-
-                                            <TableBody>
-                                                {group.orders.map((order) => {
-                                                    const isChecked = selectedIds.has(order._id);
-                                                    return (
-                                                        <TableRow
-                                                            key={order._id}
-                                                            id={order._id}
-                                                            className={cx(
-                                                                'cursor-pointer transition-colors duration-150',
-                                                                isChecked &&
-                                                                    'bg-background-secondary-default',
-                                                            )}
-                                                        >
-                                                            <TableCell
-                                                                onClick={(e) => e.stopPropagation()}
-                                                                className="w-10"
-                                                            >
-                                                                <Checkbox
-                                                                    slot={null}
-                                                                    aria-label={`Select ${order.item_name}`}
-                                                                    isSelected={isChecked}
-                                                                    onChange={() =>
-                                                                        onToggleSelect(order._id)
-                                                                    }
-                                                                    size="sm"
-                                                                />
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                {renderItemSpecCell(order)}
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                {renderQtyCell(order)}
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                {renderCompletedAtCell(order)}
-                                                            </TableCell>
-                                                            <TableCell>
-                                                                {renderStatusNotesCell(order)}
-                                                            </TableCell>
-                                                            <TableCell className="text-end">
-                                                                {renderRowActionsCell(
-                                                                    order,
-                                                                    onInspect,
-                                                                    onDelete,
-                                                                )}
-                                                            </TableCell>
-                                                        </TableRow>
-                                                    );
-                                                })}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                )}
-                            </section>
+                                <span
+                                    className={cx(
+                                        'shrink-0 rounded-full px-2 py-0.5 text-caption-1-semibold tabular-nums',
+                                        isActive
+                                            ? 'bg-accent-600 text-white'
+                                            : 'bg-background-secondary-default text-text-secondary',
+                                    )}
+                                >
+                                    {group.orders.length}
+                                </span>
+                            </button>
                         );
                     })}
                 </div>
-            ) : (
-                <div className="flex flex-col gap-3 rounded-xl border border-border-button-default bg-background-primary-default p-4">
-                    <div className="overflow-x-auto">
-                        <Table
-                            aria-label="Completed floor orders timeline"
-                            size="sm"
-                            selectionMode="none"
-                            className="min-w-[860px] table-fixed"
-                            onRowAction={(key) => {
-                                const found = orders.find((o) => o._id === String(key));
-                                if (found) onInspect(found);
-                            }}
-                        >
-                            <TableHeader>
-                                <TableColumn id="select" className="w-10">
-                                    <Checkbox
-                                        slot={null}
-                                        aria-label="Select all visible history orders"
-                                        isSelected={allPageSelected}
-                                        isIndeterminate={somePageSelected}
-                                        onChange={() => onToggleSelectAllVisible(pageOrders)}
-                                        size="sm"
-                                    />
-                                </TableColumn>
-                                {table.getHeaderGroups()[0].headers.map((header) => {
-                                    const canSort = header.column.getCanSort();
-                                    const sorted = header.column.getIsSorted();
-                                    const isActions = header.id === 'actions';
-                                    return (
-                                        <TableColumn
-                                            key={header.id}
-                                            id={header.id}
-                                            isRowHeader={header.id === 'item'}
-                                            className={cx(
-                                                colWidths[header.id],
-                                                isActions && 'text-end',
-                                            )}
-                                        >
-                                            {canSort ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={header.column.getToggleSortingHandler()}
-                                                    className="inline-flex cursor-pointer items-center gap-1 outline-none hover:text-text-primary focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-                                                >
-                                                    {flexRender(
-                                                        header.column.columnDef.header,
-                                                        header.getContext(),
-                                                    )}
-                                                    <SortChevron dir={sorted} />
-                                                </button>
-                                            ) : isActions ? (
-                                                <span className="block text-end">Actions</span>
-                                            ) : (
-                                                flexRender(
-                                                    header.column.columnDef.header,
-                                                    header.getContext(),
-                                                )
-                                            )}
-                                        </TableColumn>
-                                    );
-                                })}
-                            </TableHeader>
+            </aside>
 
-                            <TableBody>
-                                {rows.map((row) => {
-                                    const isChecked = selectedIds.has(row.original._id);
-                                    return (
-                                        <TableRow
-                                            key={row.original._id}
-                                            id={row.original._id}
-                                            className={cx(
-                                                'cursor-pointer transition-colors duration-150',
-                                                isChecked && 'bg-background-secondary-default',
-                                            )}
-                                        >
-                                            <TableCell
-                                                onClick={(e) => e.stopPropagation()}
-                                                className="w-10"
-                                            >
-                                                <Checkbox
-                                                    slot={null}
-                                                    aria-label={`Select ${row.original.item_name}`}
-                                                    isSelected={isChecked}
-                                                    onChange={() =>
-                                                        onToggleSelect(row.original._id)
-                                                    }
-                                                    size="sm"
-                                                />
-                                            </TableCell>
-                                            {row.getVisibleCells().map((cell) => (
-                                                <TableCell
-                                                    key={cell.id}
-                                                    className={cx(
-                                                        cell.column.id === 'actions' && 'text-end',
-                                                    )}
-                                                >
-                                                    {flexRender(
-                                                        cell.column.columnDef.cell,
-                                                        cell.getContext(),
-                                                    )}
-                                                </TableCell>
-                                            ))}
-                                        </TableRow>
-                                    );
-                                })}
-                            </TableBody>
-                        </Table>
+            {/* Right Column: Selected Vendor Date-Grouped Arrival Ledger */}
+            {activeGroup && (
+                <section className="overflow-hidden rounded-xl border border-border-button-default bg-background-primary-default shadow-2xs lg:col-span-8 xl:col-span-9">
+                    {/* Single Clean Ledger Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-separator-border px-4 py-3 sm:px-5">
+                        <div className="flex min-w-0 items-center gap-3">
+                            <Checkbox
+                                slot={null}
+                                aria-label={`Select all arrived orders from ${activeGroup.vendorName}`}
+                                isSelected={activeAllChecked}
+                                isIndeterminate={activeSomeChecked}
+                                onChange={() => onToggleSelectAllVisible(activeGroup.orders)}
+                                size="sm"
+                            />
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-50 text-body-medium text-accent-600">
+                                {activeGroup.vendorName.charAt(0).toUpperCase()}
+                            </span>
+                            <div className="min-w-0">
+                                <h4 className="truncate text-body-medium text-text-primary">
+                                    {activeGroup.vendorName}
+                                </h4>
+                                <p className="text-caption-1-regular text-text-secondary tabular-nums">
+                                    {activeGroup.orders.length}{' '}
+                                    {activeGroup.orders.length === 1 ? 'order' : 'orders'} ·{' '}
+                                    {activeGroup.receivedQtyTotal} arrived qty
+                                    {activeGroup.latestArrivalAt
+                                        ? ` · Last arrived ${formatFloorOrderDate(
+                                              activeGroup.latestArrivalAt,
+                                          )}`
+                                        : ''}
+                                </p>
+                            </div>
+                        </div>
+
+                        {viewToggle}
                     </div>
 
-                    {table.getPageCount() > 1 && (
-                        <div className="flex items-center justify-between border-t border-separator-border pt-3">
-                            <span className="text-caption-1-regular text-text-secondary">
-                                Page {pagination.pageIndex + 1} of {table.getPageCount()}
-                            </span>
-                            <Pagination
-                                page={pagination.pageIndex + 1}
-                                totalPages={table.getPageCount()}
-                                onChange={(nextPage) =>
-                                    setPagination((prev) => ({
-                                        ...prev,
-                                        pageIndex: nextPage - 1,
-                                    }))
-                                }
-                            />
-                        </div>
-                    )}
-                </div>
+                    {/* Date-Batched Items */}
+                    <div>
+                        {activeDateBatches.map((batch) => (
+                            <div key={batch.dateKey}>
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-y first:border-t-0 border-separator-border bg-background-secondary-default px-4 py-1.5 text-caption-1-semibold text-text-secondary sm:px-5">
+                                    <span>{batch.dateLabel}</span>
+                                    {batch.receivedByLabel && (
+                                        <span className="font-normal text-text-tertiary">
+                                            {batch.receivedByLabel}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="divide-y divide-separator-border">
+                                    {batch.orders.map((order) => {
+                                        const isChecked = selectedIds.has(order._id);
+                                        const timeStr = formatFloorOrderTime(
+                                            order.completed_at || order.updatedAt,
+                                        );
+                                        const remark = (
+                                            order.completion_notes ||
+                                            order.notes ||
+                                            ''
+                                        ).trim();
+
+                                        return (
+                                            <div
+                                                key={order._id}
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() => onInspect(order)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        onInspect(order);
+                                                    }
+                                                }}
+                                                className={cx(
+                                                    'grid cursor-pointer grid-cols-1 items-center gap-2 px-4 py-2.5 transition-colors hover:bg-background-secondary-default/50 sm:grid-cols-[24px_1.5fr_0.9fr_1.1fr_72px] sm:gap-3 sm:px-5',
+                                                    isChecked && 'bg-background-secondary-default',
+                                                )}
+                                            >
+                                                <div
+                                                    onClick={(e) => e.stopPropagation()}
+                                                    className="hidden sm:flex items-center"
+                                                >
+                                                    <Checkbox
+                                                        slot={null}
+                                                        aria-label={`Select ${order.item_name}`}
+                                                        isSelected={isChecked}
+                                                        onChange={() => onToggleSelect(order._id)}
+                                                        size="sm"
+                                                    />
+                                                </div>
+
+                                                <div className="min-w-0">
+                                                    {renderItemSpecCell(order)}
+                                                </div>
+
+                                                <div>{renderQtyCell(order, true)}</div>
+
+                                                <div className="min-w-0">
+                                                    {remark ? (
+                                                        <p
+                                                            className="truncate text-caption-1-regular text-text-secondary"
+                                                            title={remark}
+                                                        >
+                                                            {remark}
+                                                        </p>
+                                                    ) : (
+                                                        <span className="text-caption-1-regular text-text-tertiary">
+                                                            {timeStr || '—'}
+                                                        </span>
+                                                    )}
+                                                    {remark && timeStr && (
+                                                        <p className="text-[11px] text-text-tertiary tabular-nums">
+                                                            {timeStr}
+                                                        </p>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex justify-end">
+                                                    {renderRowActionsCell(
+                                                        order,
+                                                        onInspect,
+                                                        onDelete,
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
             )}
         </div>
     );

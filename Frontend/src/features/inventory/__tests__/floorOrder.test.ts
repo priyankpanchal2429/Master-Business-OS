@@ -10,6 +10,7 @@ import {
     getEffectiveReceivedQty,
     groupFloorOrdersByVendor,
     groupHistoryOrdersByVendor,
+    groupVendorOrdersByArrivalDate,
     matchesNormalizedQuery,
     normalizeSearchText,
     normalizeVendorName
@@ -280,5 +281,36 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         ]);
         expect(groups[0].receivedQtyTotal).toBe(7);
         expect(groups[0].orders.map(o => o._id)).toEqual(['h2', 'h3']);
+    });
+
+    it('groups a vendor completed orders into newest-first IST arrival date batches', () => {
+        const batches = groupVendorOrdersByArrivalDate([
+            makeOrder({
+                _id: 'b1',
+                status: 'COMPLETED',
+                completed_at: '2026-12-14T10:00:00.000Z',
+                completed_by: 'Priyank',
+            }),
+            makeOrder({
+                _id: 'b2',
+                status: 'COMPLETED',
+                completed_at: '2026-12-15T10:00:00.000Z',
+                completed_by: 'Ramesh',
+            }),
+            makeOrder({
+                _id: 'b3',
+                status: 'COMPLETED',
+                completed_at: '2026-12-14T14:00:00.000Z',
+                completed_by: 'Priyank',
+            }),
+        ]);
+
+        expect(batches).toHaveLength(2);
+        expect(batches[0].dateLabel).toBe('15 Dec 2026');
+        expect(batches[0].receivedByLabel).toBe('Received by Ramesh');
+        expect(batches[0].orders.map(o => o._id)).toEqual(['b2']);
+        expect(batches[1].dateLabel).toBe('14 Dec 2026');
+        expect(batches[1].receivedByLabel).toBe('Received by Priyank');
+        expect(batches[1].orders.map(o => o._id)).toEqual(['b3', 'b1']);
     });
 });

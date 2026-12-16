@@ -383,6 +383,92 @@ export function groupHistoryOrdersByVendor(
         });
 }
 
+export interface HistoryArrivalDateBatch {
+    dateKey: string;
+    dateLabel: string;
+    receivedByLabel: string;
+    orders: FloorOrder[];
+}
+
+/** Formats an ISO timestamp as an IST calendar date label (e.g., "15 Dec 2026"). */
+export function formatFloorOrderDate(dateInput?: string | null): string {
+    if (!dateInput) return 'Unknown Date';
+    const parsed = new Date(dateInput);
+    if (Number.isNaN(parsed.getTime())) return 'Unknown Date';
+    return parsed.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Kolkata',
+    });
+}
+
+/** Formats an ISO timestamp as a compact IST time label (e.g., "03:37 pm"). */
+export function formatFloorOrderTime(dateInput?: string | null): string {
+    if (!dateInput) return '';
+    const parsed = new Date(dateInput);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return parsed.toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata',
+    });
+}
+
+/**
+ * Groups a single vendor's completed floor orders by IST arrival date batch,
+ * newest date first, summarizing who received each batch.
+ */
+export function groupVendorOrdersByArrivalDate(
+    orders: FloorOrder[]
+): HistoryArrivalDateBatch[] {
+    const sorted = orders
+        .slice()
+        .sort((a, b) => getOrderArrivalMs(b) - getOrderArrivalMs(a));
+
+    const batches = new Map<
+        string,
+        { dateLabel: string; receivers: Set<string>; orders: FloorOrder[] }
+    >();
+
+    for (const order of sorted) {
+        const rawTs = order.completed_at || order.updatedAt || order.createdAt;
+        const dateLabel = formatFloorOrderDate(rawTs);
+        const existing = batches.get(dateLabel);
+        const receiver = (order.completed_by || '').trim();
+
+        if (existing) {
+            existing.orders.push(order);
+            if (receiver) existing.receivers.add(receiver);
+        } else {
+            const receivers = new Set<string>();
+            if (receiver) receivers.add(receiver);
+            batches.set(dateLabel, {
+                dateLabel,
+                receivers,
+                orders: [order],
+            });
+        }
+    }
+
+    return Array.from(batches.values()).map(batch => {
+        const receiverNames = Array.from(batch.receivers);
+        const receivedByLabel =
+            receiverNames.length === 0
+                ? ''
+                : receiverNames.length === 1
+                ? `Received by ${receiverNames[0]}`
+                : `Received by ${receiverNames.join(', ')}`;
+        return {
+            dateKey: batch.dateLabel,
+            dateLabel: batch.dateLabel,
+            receivedByLabel,
+            orders: batch.orders,
+        };
+    });
+}
+
 export const searchFloorCatalog = async (
     query: string,
     limit = 40,
