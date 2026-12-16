@@ -116,11 +116,7 @@ export const InsurancePolicySection: React.FC<InsurancePolicySectionProps> = ({
                         const bannerTheme = getCountdownBannerTheme(statusInfo, {
                             expiredSublabel: 'Renewal Overdue',
                         });
-                        const progressPct = getPolicyProgressPercent(
-                            term?.start_date,
-                            term?.expiry_date,
-                            statusInfo,
-                        );
+                        const progressPct = getPolicyProgressPercent(statusInfo);
                         const CategoryIcon = CATEGORY_ICON_MAP[p.category] || ShieldCheck;
                         const categoryLabel = POLICY_CATEGORY_LABELS[p.category] || 'General Policy';
                         const badgeClass =
@@ -131,7 +127,7 @@ export const InsurancePolicySection: React.FC<InsurancePolicySectionProps> = ({
                         return (
                             <div
                                 key={p._id}
-                                className="rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 space-y-2 hover:border-slate-300 dark:hover:border-slate-600 transition-colors shadow-2xs"
+                                className="rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card px-3 py-2.5 flex flex-col justify-between gap-2 hover:border-slate-300 dark:hover:border-slate-600 transition-colors shadow-2xs"
                             >
                                 {/* Row 1: Identity + Asset/Insurer/Policy# vs Premium + Cover/YoY */}
                                 <div className="flex items-start justify-between gap-2.5">

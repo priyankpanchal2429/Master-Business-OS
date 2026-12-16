@@ -561,8 +561,6 @@ export const VehicleInsuranceWidget: React.FC<VehicleInsuranceWidgetProps> = ({
                                                     showNcbGrace: true
                                                 });
                                                 const progressPct = getPolicyProgressPercent(
-                                                    insurance?.start_date,
-                                                    insurance?.expiry_date,
                                                     statusInfo
                                                 );
                                                 const labelPrefix = displayTitle || v.registration_number;

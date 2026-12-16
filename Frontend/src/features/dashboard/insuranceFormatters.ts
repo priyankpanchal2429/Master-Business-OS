@@ -157,35 +157,18 @@ export const computeYearsLaterDate = (startDateStr: string, years: number): stri
 export const computeNextYearDate = (startDateStr: string): string =>
     computeYearsLaterDate(startDateStr, 1);
 
-const parseIsoMidnight = (isoDate?: string): Date | null => {
-    if (!isoDate) return null;
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
-    if (!match) return null;
-    const dt = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-    dt.setHours(0, 0, 0, 0);
-    return Number.isNaN(dt.getTime()) ? null : dt;
-};
-
 /**
- * Calculates remaining policy coverage percentage for the visual progress bar.
+ * Calculates remaining policy coverage percentage on a uniform 365-day scale
+ * so policies with identical remaining days display matching bar widths.
  */
 export const getPolicyProgressPercent = (
-    startDate: string | undefined,
-    expiryDate: string | undefined,
     statusInfo: ReturnType<typeof calculateInsuranceStatus>,
 ): number => {
     if (statusInfo.status === 'NO_POLICY') return 0;
     if (statusInfo.status === 'EXPIRED') return 100;
     if (statusInfo.daysLeft <= 0) return 0;
 
-    const start = parseIsoMidnight(startDate);
-    const exp = parseIsoMidnight(expiryDate);
-    const totalDays =
-        start && exp && exp.getTime() > start.getTime()
-            ? Math.max(1, Math.round((exp.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)))
-            : 365;
-
-    return Math.max(4, Math.min(100, Math.round((statusInfo.daysLeft / totalDays) * 100)));
+    return Math.max(4, Math.min(100, Math.round((statusInfo.daysLeft / 365) * 100)));
 };
 
 export interface CountdownBannerTheme {
