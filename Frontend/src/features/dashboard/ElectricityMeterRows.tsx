@@ -18,6 +18,7 @@ import {
 import {
     IElectricityMeter,
     calculateBillStatus,
+    getElectricityCountdownMeta,
     getMoMComparison,
     resolveDiscomBadge
 } from './electricity.service';
@@ -82,32 +83,15 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
             {meters.map(m => {
                 const bill = m.current_bill;
                 const billStatus = calculateBillStatus(bill);
+                const countdown = getElectricityCountdownMeta(bill);
                 const mom = getMoMComparison(m);
                 const discom = resolveDiscomBadge(m.provider);
                 const ConnIcon = getConnectionIcon(m.connection_type);
 
-                const badgeStyles =
-                    billStatus.status === 'PAID'
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                        : billStatus.status === 'OVERDUE' || billStatus.status === 'CYCLE_OVERDUE'
-                        ? 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/35'
-                        : billStatus.status === 'DUE_SOON' || billStatus.status === 'CYCLE_DUE_SOON'
-                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/35'
-                        : 'bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30';
-
-                const dotColor =
-                    billStatus.status === 'PAID'
-                        ? 'bg-emerald-500'
-                        : billStatus.status === 'OVERDUE' || billStatus.status === 'CYCLE_OVERDUE'
-                        ? 'bg-red-500'
-                        : billStatus.status === 'DUE_SOON' || billStatus.status === 'CYCLE_DUE_SOON'
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500';
-
                 return (
                     <div
                         key={m._id}
-                        className="rounded-xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card p-3 space-y-2.5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
+                        className="rounded-2xl border border-slate-200/80 dark:border-dark-border bg-white dark:bg-dark-card p-3.5 space-y-3 hover:border-slate-300 dark:hover:border-slate-600 transition-colors shadow-2xs"
                     >
                         {/* Top Row: Icon + Meter Name + Type vs Bill Amount + MoM */}
                         <div className="flex items-start justify-between gap-3">
@@ -141,10 +125,10 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                             </div>
 
                             <div className="text-right shrink-0">
-                                <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none">
+                                <div className="text-lg font-black text-slate-900 dark:text-white tracking-tight leading-none tabular-nums">
                                     ₹{mom.thisBillAmount.toLocaleString('en-IN')}
                                 </div>
-                                <div className="flex items-center justify-end gap-1.5 mt-1 text-xs font-semibold">
+                                <div className="flex items-center justify-end gap-1.5 mt-1 text-xs font-semibold tabular-nums">
                                     {bill?.units_kwh ? (
                                         <span className="text-slate-500 dark:text-slate-400">
                                             {bill.units_kwh.toLocaleString('en-IN')} kWh
@@ -176,7 +160,44 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                             </div>
                         </div>
 
-                        {/* Bottom Row: Consumer # + Status Pill + Due Date vs Action Buttons */}
+                        {/* Middle Row: Fleet-Insurance-style Remaining Days Line Bar (Red when <= 10d or overdue) */}
+                        <div
+                            className={`rounded-xl border px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 transition-colors ${countdown.bannerClass}`}
+                        >
+                            <div className="flex items-baseline gap-2 min-w-0">
+                                <span className="font-['Outfit',sans-serif] text-[24px] sm:text-[26px] font-black tabular-nums leading-none tracking-tight">
+                                    {countdown.numberText}
+                                </span>
+                                <div className="flex flex-col leading-tight">
+                                    <span className="text-[10.5px] font-extrabold uppercase tracking-wider">
+                                        {countdown.unitText}
+                                    </span>
+                                    <span className="text-[11px] font-semibold opacity-85">
+                                        {countdown.sublabel}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="flex-1 min-w-[140px] max-w-[230px] space-y-1.5">
+                                <div className="flex items-center justify-between gap-2 text-[11.5px] font-semibold tabular-nums">
+                                    <span className="text-slate-800 dark:text-slate-100 truncate">
+                                        {countdown.dueDateIso
+                                            ? `${countdown.duePrefix}: ${formatReadableDate(
+                                                  countdown.dueDateIso
+                                              )}`
+                                            : 'Due date unset'}
+                                    </span>
+                                </div>
+                                <div className="h-2 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                                    <div
+                                        className={`h-full rounded-full transition-all duration-300 ${countdown.fillClass}`}
+                                        style={{ width: `${countdown.progressPct}%` }}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Bottom Row: Copyable Consumer # + Status + Action Buttons */}
                         <div className="pt-2 border-t border-slate-100 dark:border-dark-border flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2 min-w-0">
                                 <button
@@ -192,19 +213,11 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                                         <Copy className="w-3.5 h-3.5 text-slate-400 opacity-70 group-hover/btn:opacity-100 shrink-0" />
                                     )}
                                 </button>
-
-                                <span
-                                    className={`px-2 py-0.5 rounded-full border text-[11px] font-bold inline-flex items-center gap-1.5 ${badgeStyles}`}
-                                >
-                                    <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-                                    <span>{billStatus.headline}</span>
+                                <span className="text-[11px] font-semibold text-slate-400 dark:text-dark-muted">
+                                    ·
                                 </span>
-
-                                <span className="text-xs font-medium text-slate-500 dark:text-dark-muted">
-                                    Due:{' '}
-                                    <span className="font-semibold text-slate-800 dark:text-slate-200">
-                                        {formatReadableDate(bill?.due_date)}
-                                    </span>
+                                <span className="text-[11px] font-semibold text-slate-500 dark:text-dark-muted truncate">
+                                    {billStatus.statusTag}
                                 </span>
                             </div>
 
@@ -214,7 +227,11 @@ export const ElectricityMeterRows: React.FC<ElectricityMeterRowsProps> = ({
                                         type="button"
                                         disabled={busyId === m._id}
                                         onClick={() => handlePayClick(m)}
-                                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow-xs inline-flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                                        className={`px-2.5 py-1 text-white rounded-lg text-xs font-bold shadow-xs inline-flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50 ${
+                                            countdown.isRed
+                                                ? 'bg-red-600 hover:bg-red-500'
+                                                : 'bg-emerald-600 hover:bg-emerald-500'
+                                        }`}
                                         title="Mark current bill as paid"
                                     >
                                         <CheckCircle2 className="w-3.5 h-3.5" />

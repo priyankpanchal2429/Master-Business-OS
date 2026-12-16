@@ -217,7 +217,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
                     headline: 'Bill Unpaid · New Bill Due Today'
                 };
             }
-            if (nextDaysLeft <= 7) {
+            if (nextDaysLeft <= 10) {
                 return {
                     status: 'CYCLE_DUE_SOON',
                     daysLeft: nextDaysLeft,
@@ -261,7 +261,7 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
             headline: 'Bill Unpaid · Due Today'
         };
     }
-    if (daysLeft <= 7) {
+    if (daysLeft <= 10) {
         return {
             status: 'DUE_SOON',
             daysLeft,
@@ -275,6 +275,150 @@ export const calculateBillStatus = (bill?: IBillRecord): BillStatusResult => {
         daysLeft,
         statusTag: 'UNPAID',
         headline: `Bill Unpaid · Due in ${daysLeft}d`
+    };
+};
+
+export interface ElectricityCountdownMeta {
+    hasSchedule: boolean;
+    isRed: boolean;
+    isPaid: boolean;
+    isOverdue: boolean;
+    isDueToday: boolean;
+    daysLeft: number;
+    numberText: string;
+    unitText: string;
+    sublabel: string;
+    dueDateIso?: string;
+    duePrefix: 'Due' | 'Overdue' | 'Next' | 'Unset';
+    progressPct: number;
+    bannerClass: string;
+    fillClass: string;
+}
+
+const padTwoDigits = (n: number): string => String(Math.abs(Math.trunc(n))).padStart(2, '0');
+
+/**
+ * Computes visual countdown theme & 30-day cycle progress percentage for Electricity Meter cards.
+ * Uses red warning state whenever an unpaid bill (or upcoming monthly cycle) has <= 10 days left or is overdue.
+ */
+export const getElectricityCountdownMeta = (bill?: IBillRecord): ElectricityCountdownMeta => {
+    const redTheme = {
+        bannerClass: 'border-red-500/40 bg-red-500/[0.08] text-red-700 dark:text-red-300',
+        fillClass: 'bg-red-500',
+    };
+    const greenTheme = {
+        bannerClass: 'border-emerald-500/35 bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-300',
+        fillClass: 'bg-emerald-500',
+    };
+    const neutralTheme = {
+        bannerClass: 'border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-dark-muted',
+        fillClass: 'bg-slate-400',
+    };
+
+    if (!bill || (!bill.due_date && bill.status !== 'UNPAID' && Number(bill.amount || 0) <= 0)) {
+        return {
+            hasSchedule: false,
+            isRed: false,
+            isPaid: false,
+            isOverdue: false,
+            isDueToday: false,
+            daysLeft: 0,
+            numberText: '—',
+            unitText: 'No Bill',
+            sublabel: 'Log a bill to track due date',
+            duePrefix: 'Unset',
+            progressPct: 0,
+            ...neutralTheme,
+        };
+    }
+
+    if (!bill.due_date) {
+        return {
+            hasSchedule: false,
+            isRed: true,
+            isPaid: false,
+            isOverdue: false,
+            isDueToday: true,
+            daysLeft: 0,
+            numberText: 'DUE',
+            unitText: 'Unpaid',
+            sublabel: 'Due date missing',
+            duePrefix: 'Unset',
+            progressPct: 100,
+            ...redTheme,
+        };
+    }
+
+    const isPaid = bill.status === 'PAID';
+    const targetIso = isPaid ? addOneMonthIso(bill.due_date) || bill.due_date : bill.due_date;
+    const rawDays = getDaysRemaining(targetIso);
+    const daysLeft = rawDays ?? 0;
+    const isOverdue = daysLeft < 0;
+    const isDueToday = daysLeft === 0;
+    const isRed = isOverdue || isDueToday || daysLeft <= 10;
+
+    const progressPct =
+        isOverdue || isDueToday
+            ? 100
+            : Math.max(6, Math.min(100, Math.round((daysLeft / 30) * 100)));
+
+    if (isOverdue) {
+        const lateDays = Math.abs(daysLeft);
+        return {
+            hasSchedule: true,
+            isRed: true,
+            isPaid,
+            isOverdue: true,
+            isDueToday: false,
+            daysLeft,
+            numberText: padTwoDigits(lateDays),
+            unitText: lateDays === 1 ? 'Day Late' : 'Days Late',
+            sublabel: isPaid ? 'Next bill overdue' : 'Unpaid · Pay immediately',
+            dueDateIso: targetIso,
+            duePrefix: isPaid ? 'Next' : 'Overdue',
+            progressPct,
+            ...redTheme,
+        };
+    }
+
+    if (isDueToday) {
+        return {
+            hasSchedule: true,
+            isRed: true,
+            isPaid,
+            isOverdue: false,
+            isDueToday: true,
+            daysLeft: 0,
+            numberText: 'TODAY',
+            unitText: isPaid ? 'New Cycle' : 'Due Today',
+            sublabel: isPaid ? 'Log new month bill' : 'Unpaid · Due today',
+            dueDateIso: targetIso,
+            duePrefix: isPaid ? 'Next' : 'Due',
+            progressPct,
+            ...redTheme,
+        };
+    }
+
+    return {
+        hasSchedule: true,
+        isRed,
+        isPaid,
+        isOverdue: false,
+        isDueToday: false,
+        daysLeft,
+        numberText: padTwoDigits(daysLeft),
+        unitText: isPaid ? 'Days to Next' : daysLeft === 1 ? 'Day Left' : 'Days Left',
+        sublabel: isPaid
+            ? isRed
+                ? 'Cleared · Next bill due soon'
+                : 'Current bill cleared'
+            : isRed
+            ? 'Unpaid · Urgent'
+            : 'Unpaid · Safe window',
+        dueDateIso: targetIso,
+        duePrefix: isPaid ? 'Next' : 'Due',
+        progressPct,
+        ...(isRed ? redTheme : greenTheme),
     };
 };
 

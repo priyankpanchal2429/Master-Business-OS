@@ -1,4 +1,7 @@
+import { useCallback, useEffect, useState } from 'react';
+
 export const PRODUCTION_DUE_ALERT_SNOOZE_KEY = 'dashboard_productionDueAlert_dismissedUntil';
+export const ELECTRICITY_ALERT_SNOOZE_KEY = 'dashboard_electricityAlert_dismissedUntil';
 export const PRODUCTION_DUE_ALERT_SNOOZE_MS = 60 * 60 * 1000;
 
 /**
@@ -52,4 +55,62 @@ export function clearDueAlertSnooze(
     } catch {
         // Ignore storage errors
     }
+}
+
+/**
+ * Shared React hook managing a 1-hour localStorage-backed dismiss window
+ * with automatic wakeup when the snooze expires or the tab regains focus.
+ */
+export function useAlertSnooze(storageKey: string): [boolean, () => void] {
+    const [dismissed, setDismissed] = useState<boolean>(
+        () => getDueAlertSnoozeRemainingMs(storageKey) > 0,
+    );
+
+    useEffect(() => {
+        if (!dismissed) return;
+
+        let timeoutId: number | undefined;
+        const scheduleReopen = () => {
+            if (timeoutId !== undefined) {
+                window.clearTimeout(timeoutId);
+            }
+            const remaining = getDueAlertSnoozeRemainingMs(storageKey);
+            if (remaining <= 0) {
+                setDismissed(false);
+                return;
+            }
+            timeoutId = window.setTimeout(() => {
+                if (getDueAlertSnoozeRemainingMs(storageKey) <= 0) {
+                    setDismissed(false);
+                } else {
+                    scheduleReopen();
+                }
+            }, remaining);
+        };
+
+        const syncSnooze = () => {
+            if (document.visibilityState === 'visible') {
+                scheduleReopen();
+            }
+        };
+
+        scheduleReopen();
+        document.addEventListener('visibilitychange', syncSnooze);
+        window.addEventListener('focus', scheduleReopen);
+
+        return () => {
+            if (timeoutId !== undefined) {
+                window.clearTimeout(timeoutId);
+            }
+            document.removeEventListener('visibilitychange', syncSnooze);
+            window.removeEventListener('focus', scheduleReopen);
+        };
+    }, [dismissed, storageKey]);
+
+    const dismissForOneHour = useCallback(() => {
+        snoozeDueAlertForOneHour(storageKey);
+        setDismissed(true);
+    }, [storageKey]);
+
+    return [dismissed, dismissForOneHour];
 }

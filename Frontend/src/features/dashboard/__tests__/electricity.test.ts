@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     calculateBillStatus,
+    getElectricityCountdownMeta,
     getMoMComparison,
     resolveDiscomBadge,
     getElectricityAlerts,
@@ -251,6 +252,46 @@ describe('Electricity Bill Service & Alert Logic', () => {
             expect(deleteSpy).toHaveBeenCalledWith('/electricity/m1/history/hist-1', {
                 params: { dueDate: '2026-11-08' }
             });
+        });
+
+        it('marks <= 10 days remaining as red in countdown bar & triggers alerts', () => {
+            const atTenDays = getElectricityCountdownMeta({
+                bill_month: '2026-12',
+                due_date: isoOffset(10),
+                amount: 12000,
+                status: 'UNPAID'
+            });
+            expect(atTenDays.isRed).toBe(true);
+            expect(atTenDays.numberText).toBe('10');
+            expect(atTenDays.progressPct).toBe(33);
+
+            const atElevenDays = getElectricityCountdownMeta({
+                bill_month: '2026-12',
+                due_date: isoOffset(11),
+                amount: 12000,
+                status: 'UNPAID'
+            });
+            expect(atElevenDays.isRed).toBe(false);
+            expect(atElevenDays.numberText).toBe('11');
+
+            const overdue = getElectricityCountdownMeta({
+                bill_month: '2026-12',
+                due_date: isoOffset(-3),
+                amount: 12000,
+                status: 'UNPAID'
+            });
+            expect(overdue.isRed).toBe(true);
+            expect(overdue.isOverdue).toBe(true);
+            expect(overdue.progressPct).toBe(100);
+
+            expect(
+                calculateBillStatus({
+                    bill_month: '2026-12',
+                    due_date: isoOffset(10),
+                    amount: 12000,
+                    status: 'UNPAID'
+                }).status
+            ).toBe('DUE_SOON');
         });
     });
 });

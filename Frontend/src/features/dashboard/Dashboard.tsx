@@ -28,8 +28,9 @@ import { LogElectricityBillModal } from './LogElectricityBillModal';
 import { ProductionCalendarWidget } from '../production-calendar/ProductionCalendarWidget';
 import { ProductionDueAlertBanner } from '../production-calendar/ProductionDueAlertBanner';
 import {
-    getDueAlertSnoozeRemainingMs,
-    snoozeDueAlertForOneHour,
+    ELECTRICITY_ALERT_SNOOZE_KEY,
+    PRODUCTION_DUE_ALERT_SNOOZE_KEY,
+    useAlertSnooze,
 } from '../production-calendar/dueAlertSnooze';
 import {
     extractApiErrorMessage as extractProductionErrorMessage,
@@ -68,8 +69,9 @@ export const Dashboard: React.FC = () => {
         orderId: string;
         nonce: number;
     } | null>(null);
-    const [dueAlertDismissed, setDueAlertDismissed] = React.useState<boolean>(
-        () => getDueAlertSnoozeRemainingMs() > 0,
+    const [dueAlertDismissed, handleDismissDueAlerts] = useAlertSnooze(PRODUCTION_DUE_ALERT_SNOOZE_KEY);
+    const [electricityAlertDismissed, handleDismissElectricityAlerts] = useAlertSnooze(
+        ELECTRICITY_ALERT_SNOOZE_KEY,
     );
     const dropdownRef = React.useRef<HTMLDivElement>(null);
 
@@ -230,48 +232,6 @@ export const Dashboard: React.FC = () => {
         };
     }, [fetchStats, refreshElectricityMeters, refreshProductionOverview]);
 
-    // Auto-restore the hero Due Alerts banner as soon as the 1-hour dismiss window expires
-    React.useEffect(() => {
-        if (!dueAlertDismissed) return;
-
-        let timeoutId: number | undefined;
-        const scheduleReopen = () => {
-            if (timeoutId !== undefined) {
-                window.clearTimeout(timeoutId);
-            }
-            const remaining = getDueAlertSnoozeRemainingMs();
-            if (remaining <= 0) {
-                setDueAlertDismissed(false);
-                return;
-            }
-            timeoutId = window.setTimeout(() => {
-                if (getDueAlertSnoozeRemainingMs() <= 0) {
-                    setDueAlertDismissed(false);
-                } else {
-                    scheduleReopen();
-                }
-            }, remaining);
-        };
-
-        const syncSnooze = () => {
-            if (document.visibilityState === 'visible') {
-                scheduleReopen();
-            }
-        };
-
-        scheduleReopen();
-        document.addEventListener('visibilitychange', syncSnooze);
-        window.addEventListener('focus', scheduleReopen);
-
-        return () => {
-            if (timeoutId !== undefined) {
-                window.clearTimeout(timeoutId);
-            }
-            document.removeEventListener('visibilitychange', syncSnooze);
-            window.removeEventListener('focus', scheduleReopen);
-        };
-    }, [dueAlertDismissed]);
-
     const productionReminderItems = React.useMemo(() => {
         const todayIso = toLocalIsoDate(new Date());
         const customHolidayMap = buildCustomHolidayMap(productionHolidays);
@@ -282,11 +242,6 @@ export const Dashboard: React.FC = () => {
         );
         return [...summary.overdueOrders, ...summary.approachingOrders].slice(0, 6);
     }, [productionHolidays, productionOrders]);
-
-    const handleDismissDueAlerts = () => {
-        snoozeDueAlertForOneHour();
-        setDueAlertDismissed(true);
-    };
 
     const jumpToProductionCalendar = (orderId?: string) => {
         if (orderId) {
@@ -377,7 +332,7 @@ export const Dashboard: React.FC = () => {
             )}
 
             {/* Big Actionable Electricity Alert Banner directly under Good Morning */}
-            {electricityAlerts.length > 0 && (
+            {!electricityAlertDismissed && electricityAlerts.length > 0 && (
                 <ElectricityHeroAlertBanner
                     variant="hero"
                     alerts={electricityAlerts}
@@ -388,6 +343,7 @@ export const Dashboard: React.FC = () => {
                             .getElementById('electricity-bills-section')
                             ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }}
+                    onDismiss={handleDismissElectricityAlerts}
                 />
             )}
 
