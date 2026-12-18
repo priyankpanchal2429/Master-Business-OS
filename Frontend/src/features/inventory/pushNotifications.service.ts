@@ -31,6 +31,17 @@ export async function setPreferredPushTargetRoute(routePath: string): Promise<vo
 }
 
 /**
+ * Detects whether the current window is running inside an installed Home Screen / standalone PWA.
+ */
+export function isStandalonePwa(): boolean {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+    const nav = navigator as Navigator & { standalone?: boolean };
+    return (
+        Boolean(nav.standalone) || window.matchMedia?.('(display-mode: standalone)').matches === true
+    );
+}
+
+/**
  * Detects mobile iPhone/iPad browsers that are not yet installed to the Home Screen.
  * Apple iOS requires "Add to Home Screen" before Web Push notifications can be enabled.
  */
@@ -42,10 +53,7 @@ export function isIosSafariNotInstalled(): boolean {
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (!isIosDevice) return false;
 
-    const nav = navigator as Navigator & { standalone?: boolean };
-    const isStandalone =
-        Boolean(nav.standalone) || window.matchMedia?.('(display-mode: standalone)').matches === true;
-    return !isStandalone;
+    return !isStandalonePwa();
 }
 
 /**

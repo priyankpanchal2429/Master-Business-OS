@@ -32,6 +32,11 @@ describe('routeLoaders & navbar chunk preloading', () => {
         }
     });
 
+    it('registers loaders for mobile Floor Order and PWA test routes', () => {
+        expect(typeof ROUTE_LOADERS['/quick-order']).toBe('function');
+        expect(typeof ROUTE_LOADERS['/pwa-test']).toBe('function');
+    });
+
     it('preloads each route once, strips query params, and retries after failure', async () => {
         const Dummy: React.FC = () => null;
         let shouldFail = true;

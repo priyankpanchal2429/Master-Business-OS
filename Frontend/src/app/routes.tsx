@@ -26,6 +26,7 @@ const {
     Payroll,
     Inventory,
     QuickOrderMobile,
+    FloorOrderPwaTestPage,
     Reports,
     Payslip,
     UtilityHub,
@@ -46,6 +47,7 @@ export const AppRoutes: React.FC = () => {
                 <Route path="/signup" element={<Signup />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/pwa-test" element={<FloorOrderPwaTestPage />} />
 
                 {/* Protected Area */}
                 <Route element={<ProtectedRoute />}>
