@@ -1545,21 +1545,23 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             </div>
         ) : null;
 
-    const renderRequesterChipSelector = () => (
+    const renderRequesterChipSelector = (showPromptHeading = true) => (
         <div className="space-y-2 text-left">
-            <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Who is placing this order?
-                </span>
-                {activeResolvedRequester && (
-                    <span className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 truncate max-w-[140px]">
-                        {activeResolvedRequester}
+            {showPromptHeading && (
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        Who is placing this order?
                     </span>
-                )}
-            </div>
+                    {activeResolvedRequester && (
+                        <span className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 truncate max-w-[140px]">
+                            {activeResolvedRequester}
+                        </span>
+                    )}
+                </div>
+            )}
 
             {employeeNames.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+                <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto py-0.5">
                     {employeeNames.map(name => {
                         const selected =
                             !isTypingCustomRequester &&
@@ -1602,7 +1604,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {(isTypingCustomRequester || employeeNames.length === 0) && (
                 <input
                     type="text"
-                    autoFocus
                     value={customRequesterInput}
                     onChange={e => setCustomRequesterInput(e.target.value)}
                     placeholder="Enter worker name (e.g. Ramesh)"
@@ -1617,14 +1618,14 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {showSendConfirm && (
                 <div
                     onClick={() => setShowSendConfirm(false)}
-                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center pt-12 sm:p-4 px-4 pb-6 overflow-y-auto"
                 >
                     <div
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="floor-order-confirm-title"
                         onClick={e => e.stopPropagation()}
-                        className="w-full max-w-sm bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
+                        className="w-full max-w-sm max-h-[82dvh] overflow-y-auto bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
                     >
                         <div className="space-y-1">
                             <h3
@@ -1670,13 +1671,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {showRequesterModal && (
                 <div
                     onClick={() => setShowRequesterModal(false)}
-                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center pt-12 sm:p-4 px-4 pb-6 overflow-y-auto"
                 >
                     <div
                         role="dialog"
                         aria-modal="true"
                         onClick={e => e.stopPropagation()}
-                        className="w-full max-w-sm bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
+                        className="w-full max-w-sm max-h-[82dvh] overflow-y-auto bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
                     >
                         <div className="space-y-1">
                             <h3 className="text-base font-black text-slate-900 dark:text-dark-text">
@@ -1687,7 +1688,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             </p>
                         </div>
 
-                        {renderRequesterChipSelector()}
+                        {renderRequesterChipSelector(false)}
 
                         <div className="grid grid-cols-2 gap-2.5 pt-1">
                             <button
