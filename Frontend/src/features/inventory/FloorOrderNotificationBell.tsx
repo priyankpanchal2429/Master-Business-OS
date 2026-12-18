@@ -140,7 +140,7 @@ export const FloorOrderNotificationBell: React.FC = () => {
     };
 
     const handleEnableDesktopAlerts = async () => {
-        const status = await enableWebPushNotifications();
+        const status = await enableWebPushNotifications('/inventory?tab=floor_orders');
         setPermissionState(status.permission);
         setPushSubscribed(status.subscribed);
         if (status.permission === 'granted' && status.subscribed) {

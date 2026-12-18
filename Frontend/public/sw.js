@@ -81,16 +81,40 @@ self.addEventListener('push', (event) => {
     event.waitUntil(notifyTask);
 });
 
+const PUSH_PREFS_CACHE = 'masteros-push-prefs';
+const PUSH_TARGET_KEY = '/__push_target_url__';
+
+async function resolveNotificationTargetPath(fallbackPath) {
+    try {
+        const cache = await caches.open(PUSH_PREFS_CACHE);
+        const match = await cache.match(PUSH_TARGET_KEY);
+        if (match) {
+            const saved = (await match.text()).trim();
+            if (saved && saved.startsWith('/')) {
+                return saved;
+            }
+        }
+    } catch {
+        // Ignore cache read failures
+    }
+    return fallbackPath || '/inventory?tab=floor_orders';
+}
+
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const targetPath = (event.notification.data && event.notification.data.url) || '/inventory?tab=floor_orders';
-    const targetUrl = new URL(targetPath, self.location.origin).href;
+    const fallbackPath = (event.notification.data && event.notification.data.url) || '/inventory?tab=floor_orders';
 
     const focusOrOpen = (async () => {
         const clientList = await self.clients.matchAll({
             type: 'window',
             includeUncontrolled: true,
         });
+
+        const hasQuickOrderClient = clientList.some((c) => c.url.includes('/quick-order'));
+        const preferredPath = hasQuickOrderClient
+            ? '/quick-order?tab=pending'
+            : await resolveNotificationTargetPath(fallbackPath);
+        const targetUrl = new URL(preferredPath, self.location.origin).href;
 
         for (const client of clientList) {
             if (client.url.startsWith(self.location.origin) && 'focus' in client) {

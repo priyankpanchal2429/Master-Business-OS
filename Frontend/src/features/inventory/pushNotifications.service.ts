@@ -13,6 +13,41 @@ export interface PushSyncStatus {
     error?: string;
 }
 
+const PUSH_PREFS_CACHE = 'masteros-push-prefs';
+const PUSH_TARGET_KEY = '/__push_target_url__';
+
+/**
+ * Stores which route this device should open when a background push notification is tapped.
+ */
+export async function setPreferredPushTargetRoute(routePath: string): Promise<void> {
+    if (typeof window === 'undefined' || typeof caches === 'undefined') return;
+    if (!routePath || !routePath.startsWith('/')) return;
+    try {
+        const cache = await caches.open(PUSH_PREFS_CACHE);
+        await cache.put(PUSH_TARGET_KEY, new Response(routePath));
+    } catch {
+        // Ignore storage errors in restricted contexts
+    }
+}
+
+/**
+ * Detects mobile iPhone/iPad browsers that are not yet installed to the Home Screen.
+ * Apple iOS requires "Add to Home Screen" before Web Push notifications can be enabled.
+ */
+export function isIosSafariNotInstalled(): boolean {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    const isIosDevice =
+        /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!isIosDevice) return false;
+
+    const nav = navigator as Navigator & { standalone?: boolean };
+    const isStandalone =
+        Boolean(nav.standalone) || window.matchMedia?.('(display-mode: standalone)').matches === true;
+    return !isStandalone;
+}
+
 /**
  * Checks whether Service Worker + Web Push (`PushManager`) are supported by this browser context.
  */
@@ -140,7 +175,12 @@ export async function syncPushSubscriptionIfGranted(): Promise<PushSyncStatus> {
 /**
  * Prompts notification permission (if needed) and registers this device for closed-tab Web Push.
  */
-export async function enableWebPushNotifications(): Promise<PushSyncStatus> {
+export async function enableWebPushNotifications(
+    preferredRoutePath?: string
+): Promise<PushSyncStatus> {
+    if (preferredRoutePath) {
+        await setPreferredPushTargetRoute(preferredRoutePath);
+    }
     const permission = await requestFloorOrderNotificationPermission();
     if (permission !== 'granted') {
         return {

@@ -33,6 +33,18 @@ import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { CartEntry, QuickOrderCartList } from './QuickOrderCartList';
 import { PendingFloorOrdersDrawer } from './PendingFloorOrdersDrawer';
 import { getVendors, type Vendor } from '../vendors/vendor.service';
+import {
+    BrowserNotificationSupportState,
+    getBrowserNotificationPermission
+} from './useFloorOrderNotifications';
+import {
+    enableWebPushNotifications,
+    isIosSafariNotInstalled,
+    sendTestPushNotification,
+    setPreferredPushTargetRoute,
+    syncAppBadgeCount,
+    syncPushSubscriptionIfGranted
+} from './pushNotifications.service';
 
 const CUSTOM_VENDOR_SENTINEL = '__CUSTOM_VENDOR__';
 
@@ -86,7 +98,20 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [cart, setCart] = useState<CartEntry[]>([]);
     const [cartOpen, setCartOpen] = useState(false);
     const [noteTargetKey, setNoteTargetKey] = useState<string | null>(null);
-    const [mobileTab, setMobileTab] = useState<'catalog' | 'pending' | 'custom'>('catalog');
+    const [mobileTab, setMobileTab] = useState<'catalog' | 'pending' | 'custom'>(() => {
+        if (embedded || typeof window === 'undefined') return 'catalog';
+        const param = new URLSearchParams(window.location.search).get('tab');
+        if (param === 'pending' || param === 'custom') return param;
+        return 'catalog';
+    });
+    const [permissionState, setPermissionState] = useState<BrowserNotificationSupportState>(() =>
+        getBrowserNotificationPermission()
+    );
+    const [pushSubscribed, setPushSubscribed] = useState(false);
+    const [alertPanelOpen, setAlertPanelOpen] = useState(false);
+    const [alertBannerDismissed, setAlertBannerDismissed] = useState(false);
+    const [testingPush, setTestingPush] = useState(false);
+    const iosNeedsHomeScreen = useMemo(() => isIosSafariNotInstalled(), []);
     const [submitting, setSubmitting] = useState(false);
     const [showSendConfirm, setShowSendConfirm] = useState(false);
     const [pendingCartDelete, setPendingCartDelete] = useState<
@@ -259,15 +284,88 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         const handleFocusOrVisible = () => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
                 loadCatalog();
+                void loadRecentPending();
             }
         };
+        const handleSwMessage = (event: MessageEvent) => {
+            if (event.data?.type === 'FLOOR_ORDERS_PUSH') {
+                void loadRecentPending();
+            }
+        };
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', handleSwMessage);
+        }
         window.addEventListener('focus', handleFocusOrVisible);
         document.addEventListener('visibilitychange', handleFocusOrVisible);
         return () => {
+            if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+                navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+            }
             window.removeEventListener('focus', handleFocusOrVisible);
             document.removeEventListener('visibilitychange', handleFocusOrVisible);
         };
     }, [loadCatalog, loadRecentPending, loadVendors]);
+
+    useEffect(() => {
+        if (embedded) return;
+        let mounted = true;
+        syncPushSubscriptionIfGranted()
+            .then(status => {
+                if (!mounted) return;
+                setPermissionState(status.permission);
+                setPushSubscribed(status.subscribed);
+                if (status.subscribed) {
+                    void setPreferredPushTargetRoute('/quick-order?tab=pending');
+                }
+            })
+            .catch(() => {});
+        return () => {
+            mounted = false;
+        };
+    }, [embedded]);
+
+    useEffect(() => {
+        if (!embedded && mobileTab === 'pending') {
+            syncAppBadgeCount(0);
+        }
+    }, [embedded, mobileTab, recentOrders.length]);
+
+    const handleEnablePhoneAlerts = async () => {
+        if (iosNeedsHomeScreen) {
+            setAlertPanelOpen(true);
+            showToast('On iPhone: tap Share → Add to Home Screen first.', 'info');
+            return;
+        }
+        const status = await enableWebPushNotifications('/quick-order?tab=pending');
+        setPermissionState(status.permission);
+        setPushSubscribed(status.subscribed);
+        if (status.permission === 'granted' && status.subscribed) {
+            setAlertPanelOpen(false);
+            setAlertBannerDismissed(true);
+            showToast('App notifications enabled on this device.', 'success');
+        } else if (status.permission === 'granted') {
+            showToast('Notifications allowed, but background server VAPID keys are missing.', 'warning');
+        } else if (status.permission === 'denied') {
+            setAlertPanelOpen(true);
+            showToast('Notifications are blocked in device browser settings.', 'warning');
+        }
+    };
+
+    const handleTestPhoneAlert = async () => {
+        setTestingPush(true);
+        try {
+            const res = await sendTestPushNotification();
+            if (res.sent > 0) {
+                showToast('Test notification sent!', 'success');
+            } else {
+                showToast('No subscribed background device found yet.', 'warning');
+            }
+        } catch {
+            showToast('Could not send test push notification.', 'error');
+        } finally {
+            setTestingPush(false);
+        }
+    };
 
     useEffect(() => {
         if (catalogRevision > 0) {
@@ -1559,6 +1657,29 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                         )}
                         <button
                             type="button"
+                            onClick={() => setAlertPanelOpen(prev => !prev)}
+                            className={`relative w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition-transform border ${
+                                pushSubscribed
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                                    : 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/30'
+                            }`}
+                            title={
+                                pushSubscribed
+                                    ? 'Order push alerts active'
+                                    : 'Turn on app-style order alerts'
+                            }
+                            aria-label="Order alert settings"
+                            aria-expanded={alertPanelOpen}
+                        >
+                            <Icons.Bell className="w-4 h-4" />
+                            <span
+                                className={`absolute top-1.5 right-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-dark-card ${
+                                    pushSubscribed ? 'bg-emerald-500' : 'bg-amber-500'
+                                }`}
+                            />
+                        </button>
+                        <button
+                            type="button"
                             disabled={isRefreshing}
                             onClick={() => void triggerRefresh()}
                             className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-dark-hover text-slate-700 dark:text-slate-200 flex items-center justify-center active:scale-95 transition-transform disabled:opacity-60"
@@ -1641,6 +1762,89 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 </div>
 
                 {mobileTab === 'catalog' && renderSearchInput()}
+
+                {/* Compact App-Style Push Alerts Opt-in / Status Strip */}
+                {(alertPanelOpen ||
+                    (!alertBannerDismissed && !pushSubscribed && permissionState !== 'denied')) && (
+                    <div
+                        className={`rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2.5 text-xs ${
+                            pushSubscribed
+                                ? 'bg-emerald-50/90 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-900 dark:text-emerald-200'
+                                : 'bg-blue-50/90 dark:bg-blue-500/10 border-blue-200 dark:border-blue-500/25 text-blue-900 dark:text-blue-200'
+                        }`}
+                    >
+                        <div className="min-w-0 flex-1">
+                            {iosNeedsHomeScreen ? (
+                                <>
+                                    <p className="font-extrabold leading-tight">
+                                        Install to Home Screen for App Alerts
+                                    </p>
+                                    <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                                        On iPhone: tap <strong>Share → Add to Home Screen</strong>, then open the app icon and tap Bell.
+                                    </p>
+                                </>
+                            ) : pushSubscribed ? (
+                                <>
+                                    <p className="font-extrabold leading-tight">
+                                        Order Push Alerts Active
+                                    </p>
+                                    <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                                        Lock-screen notifications will arrive even when Floor Order is closed.
+                                    </p>
+                                </>
+                            ) : permissionState === 'denied' ? (
+                                <>
+                                    <p className="font-extrabold leading-tight">
+                                        Notifications Blocked in Settings
+                                    </p>
+                                    <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                                        Allow notifications for this site/app in your phone or browser settings.
+                                    </p>
+                                </>
+                            ) : (
+                                <>
+                                    <p className="font-extrabold leading-tight">
+                                        Turn On Order Alerts Like an App
+                                    </p>
+                                    <p className="text-[11px] opacity-85 mt-0.5 leading-snug">
+                                        Get instant notifications when someone places a Floor Order.
+                                    </p>
+                                </>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                            {pushSubscribed ? (
+                                <button
+                                    type="button"
+                                    onClick={() => void handleTestPhoneAlert()}
+                                    disabled={testingPush}
+                                    className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors disabled:opacity-50"
+                                >
+                                    {testingPush ? 'Sending...' : 'Test'}
+                                </button>
+                            ) : !iosNeedsHomeScreen && permissionState !== 'denied' ? (
+                                <button
+                                    type="button"
+                                    onClick={() => void handleEnablePhoneAlerts()}
+                                    className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold transition-colors"
+                                >
+                                    Enable
+                                </button>
+                            ) : null}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setAlertPanelOpen(false);
+                                    setAlertBannerDismissed(true);
+                                }}
+                                aria-label="Dismiss notification prompt"
+                                className="p-1 rounded-lg opacity-60 hover:opacity-100"
+                            >
+                                <Icons.X className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
+                    </div>
+                )}
             </header>
 
             {/* Pull-to-Refresh Feedback Banner */}
