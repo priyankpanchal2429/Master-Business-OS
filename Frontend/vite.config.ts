@@ -14,6 +14,8 @@ export default defineConfig({
                 server.middlewares.use((req, _res, next) => {
                     if (req.url && (req.url === '/re-quote' || req.url.startsWith('/re-quote/') || req.url.startsWith('/re-quote?'))) {
                         req.url = '/re-quote.html';
+                    } else if (req.url && (req.url === '/pwa-test' || req.url.startsWith('/pwa-test/') || req.url.startsWith('/pwa-test?'))) {
+                        req.url = '/pwa-test.html';
                     }
                     next();
                 });
@@ -25,6 +27,7 @@ export default defineConfig({
             input: {
                 main: resolve(__dirname, 'index.html'),
                 requote: resolve(__dirname, 're-quote.html'),
+                pwatest: resolve(__dirname, 'pwa-test.html'),
             },
         },
     },

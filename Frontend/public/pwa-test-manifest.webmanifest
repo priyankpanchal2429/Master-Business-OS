@@ -1,0 +1,26 @@
+{
+  "id": "/pwa-test",
+  "name": "Rajesh Engineering",
+  "short_name": "Rajesh Eng",
+  "description": "Rajesh Engineering Works — Home Screen Install Test.",
+  "start_url": "/pwa-test",
+  "scope": "/pwa-test",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1c47c5",
+  "icons": [
+    {
+      "src": "/pwa-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

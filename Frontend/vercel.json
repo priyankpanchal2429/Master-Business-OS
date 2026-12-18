@@ -12,6 +12,14 @@
             "destination": "/re-quote.html"
         },
         {
+            "source": "/pwa-test",
+            "destination": "/pwa-test.html"
+        },
+        {
+            "source": "/pwa-test/(.*)",
+            "destination": "/pwa-test.html"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

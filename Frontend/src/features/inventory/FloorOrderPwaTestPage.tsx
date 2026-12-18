@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Icons } from '../../components/Icons';
 import { QrCodeBox } from '../../components/ui/QrCodeBox';
 import { useToast } from '../../components/ui/Toast';
@@ -12,28 +11,35 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const detectInAppBrowser = (ua: string): boolean =>
-    /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|wv\)/i.test(ua);
+    /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|\bwv\b|GSA\//i.test(ua);
 
-const detectAndroidDevice = (ua: string): boolean => /Android/i.test(ua);
+const detectIosDevice = (ua: string): boolean => {
+    const touchMac = typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    return /iPad|iPhone|iPod/.test(ua) || touchMac;
+};
 
 /**
- * Public Floor Order PWA Install & QR Test Page (/pwa-test).
- * Lets admins scan a QR code from desktop and verify the real HTTPS PWA install flow
- * across Android Chrome, iOS Safari, and standalone Home Screen mode before adding setup tokens.
+ * Ultra-simple, customer-style Home Screen install test page (/pwa-test).
+ * Mobile view shows zero technical jargon — just 1 primary action (Android)
+ * or 2 visual picture steps (iPhone). Desktop view shows the scannable QR card.
  */
 export const FloorOrderPwaTestPage: React.FC = () => {
-    const navigate = useNavigate();
     const { showToast } = useToast();
     const [isDarkMode, setIsDarkMode] = useState(getInitialDarkMode);
     const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
     const [installing, setInstalling] = useState(false);
     const [installedThisSession, setInstalledThisSession] = useState(false);
+    const [showManualHint, setShowManualHint] = useState(false);
 
     useEffect(() => {
         applyThemePreference(isDarkMode);
     }, [isDarkMode]);
 
     useEffect(() => {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+
         const onBeforeInstall = (e: Event) => {
             e.preventDefault();
             setInstallPrompt(e as BeforeInstallPromptEvent);
@@ -41,8 +47,9 @@ export const FloorOrderPwaTestPage: React.FC = () => {
         const onInstalled = () => {
             setInstalledThisSession(true);
             setInstallPrompt(null);
-            showToast('Floor Order installed to Home Screen', 'success');
+            showToast('App saved to Home Screen', 'success');
         };
+
         window.addEventListener('beforeinstallprompt', onBeforeInstall);
         window.addEventListener('appinstalled', onInstalled);
         return () => {
@@ -51,46 +58,48 @@ export const FloorOrderPwaTestPage: React.FC = () => {
         };
     }, [showToast]);
 
-    const platform = useMemo(() => {
+    const env = useMemo(() => {
         if (typeof window === 'undefined' || typeof navigator === 'undefined') {
             return {
                 isStandalone: false,
                 isIos: false,
-                isAndroid: false,
                 isInApp: false,
                 isHttpsSecure: true,
-                originUrl: 'https://masteros.local/pwa-test',
+                qrUrl: 'https://master-business-os.vercel.app/pwa-test',
             };
         }
         const ua = navigator.userAgent || '';
         const host = window.location.hostname;
         const isLocal = host === 'localhost' || host === '127.0.0.1';
         const isHttpsSecure = window.location.protocol === 'https:' || isLocal;
-        const isIos = isIosSafariNotInstalled() || /iPad|iPhone|iPod/.test(ua);
 
         return {
             isStandalone: isStandalonePwa(),
-            isIos,
-            isAndroid: detectAndroidDevice(ua),
+            isIos: isIosSafariNotInstalled() || detectIosDevice(ua),
             isInApp: detectInAppBrowser(ua),
             isHttpsSecure,
-            originUrl: `${window.location.origin}/pwa-test`,
+            qrUrl: `${window.location.origin}/pwa-test`,
         };
     }, []);
 
     const handleAndroidInstall = async () => {
-        if (!installPrompt) return;
+        if (!installPrompt) {
+            setShowManualHint(true);
+            return;
+        }
         setInstalling(true);
         try {
             await installPrompt.prompt();
             const choice = await installPrompt.userChoice;
             if (choice.outcome === 'accepted') {
                 setInstalledThisSession(true);
-                showToast('Added Floor Order to Home Screen', 'success');
+                showToast('Added to Home Screen', 'success');
+            } else {
+                setShowManualHint(true);
             }
             setInstallPrompt(null);
         } catch {
-            showToast('Could not open browser install dialog', 'error');
+            setShowManualHint(true);
         } finally {
             setInstalling(false);
         }
@@ -98,215 +107,202 @@ export const FloorOrderPwaTestPage: React.FC = () => {
 
     const handleCopyLink = async () => {
         try {
-            await navigator.clipboard.writeText(platform.originUrl);
-            showToast('Test link copied', 'success');
+            await navigator.clipboard.writeText(env.qrUrl);
+            showToast('QR link copied', 'success');
         } catch {
-            showToast('Copy not supported in this browser', 'warning');
+            showToast('Could not copy link', 'warning');
         }
     };
 
-    const iosNeedsInstall = isIosSafariNotInstalled();
-    const isPhoneFormFactor = platform.isAndroid || platform.isIos || platform.isStandalone;
-
     return (
-        <div className="min-h-[100dvh] bg-bg-app dark:bg-dark-bg text-slate-900 dark:text-dark-text font-['DM_Sans',sans-serif] flex flex-col">
-            {/* Compact Top Bar */}
-            <header className="sticky top-0 z-20 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-4 py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                    <img
-                        src="/quick-order-icon-192.png"
-                        alt="Floor Order icon"
-                        className="w-9 h-9 rounded-xl border border-slate-200/80 dark:border-dark-border shrink-0"
-                    />
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-sm sm:text-base font-extrabold tracking-tight truncate">
-                                Floor Order PWA Test
-                            </h1>
-                            <span className="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/15 text-primary dark:text-blue-400 text-[10px] font-bold shrink-0">
-                                Preview
-                            </span>
+        <div className="min-h-[100dvh] bg-white dark:bg-dark-bg md:bg-bg-app text-slate-900 dark:text-dark-text font-['DM_Sans',sans-serif] flex flex-col relative">
+            {/* Subtle top-right Dark/Light toggle */}
+            <button
+                type="button"
+                onClick={() => setIsDarkMode(prev => !prev)}
+                aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="fixed top-4 right-4 z-20 w-10 h-10 rounded-full border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-card text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-2xs"
+            >
+                {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
+            </button>
+
+            {/* ================= MOBILE SCREEN (Dummy-Proof, Zero Clutter) ================= */}
+            <main className="md:hidden flex-1 px-6 pt-12 pb-8 flex flex-col items-center justify-center text-center max-w-sm w-full mx-auto">
+                {env.isStandalone || installedThisSession ? (
+                    <>
+                        <div className="w-20 h-20 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-5">
+                            <Icons.Check className="w-10 h-10" />
                         </div>
-                        <p className="text-[11px] font-medium text-slate-500 dark:text-dark-muted truncate">
-                            Scan QR &amp; test Home Screen install before login setup
+                        <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">
+                            App Installed!
+                        </h1>
+                        <p className="mt-2.5 text-[15px] font-medium text-slate-500 dark:text-dark-muted leading-relaxed max-w-[280px]">
+                            Rajesh Engineering is now saved on your phone Home Screen.
                         </p>
-                    </div>
-                </div>
+                    </>
+                ) : env.isInApp ? (
+                    <>
+                        <div className="w-[74px] h-[74px] rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-5">
+                            <Icons.Globe className="w-9 h-9" />
+                        </div>
+                        <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">
+                            Open in Browser First
+                        </h1>
+                        <p className="mt-2.5 text-[15px] font-medium text-slate-500 dark:text-dark-muted leading-relaxed max-w-[280px]">
+                            This app browser cannot save Home Screen icons. Open in Safari or Chrome:
+                        </p>
+                        <div className="w-full mt-6 rounded-2xl bg-slate-50 dark:bg-dark-card border border-slate-200 dark:border-dark-border p-4 flex items-center gap-3.5 text-left">
+                            <span className="w-12 h-12 rounded-xl bg-white dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-primary dark:text-blue-400 font-extrabold text-xl flex items-center justify-center shrink-0">
+                                ⋯
+                            </span>
+                            <div>
+                                <p className="text-base font-extrabold leading-tight">
+                                    Tap ⋯ at the corner
+                                </p>
+                                <p className="text-[13px] font-semibold text-slate-500 dark:text-dark-muted mt-0.5">
+                                    Choose <b>Open in Safari</b> or <b>Chrome</b>
+                                </p>
+                            </div>
+                        </div>
+                    </>
+                ) : env.isIos ? (
+                    <>
+                        <img
+                            src="/pwa-icon-192.png"
+                            alt="Rajesh Engineering"
+                            className="w-[88px] h-[88px] rounded-[22px] shadow-lg shadow-blue-900/15 mb-5"
+                        />
+                        <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">
+                            Save to Home Screen
+                        </h1>
+                        <p className="mt-2 text-[15px] font-medium text-slate-500 dark:text-dark-muted leading-relaxed max-w-[270px]">
+                            Tap these 2 buttons in Safari to save the app icon:
+                        </p>
 
-                <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        type="button"
-                        onClick={() => navigate('/quick-order')}
-                        className="h-9 px-3 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-xs font-semibold text-slate-700 dark:text-slate-200"
-                    >
-                        Floor Order
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setIsDarkMode(prev => !prev)}
-                        aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                        className="w-9 h-9 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-600 dark:text-slate-300 flex items-center justify-center"
-                    >
-                        {isDarkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
-                    </button>
-                </div>
-            </header>
-
-            <main className="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-center">
-                {!platform.isHttpsSecure && (
-                    <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 dark:bg-amber-500/10 dark:border-amber-500/30 p-3.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
-                        You are viewing over non-HTTPS ({window.location.origin}). Android/iOS browsers block real PWA installation on local HTTP LAN URLs — test this QR on your deployed HTTPS URL.
-                    </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                    {/* Phone / Scanned Device Card (Shown first on mobile viewports) */}
-                    <section
-                        className={`bg-white dark:bg-dark-card rounded-3xl border border-slate-200/80 dark:border-dark-border p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-4 ${
-                            isPhoneFormFactor ? 'order-1' : 'order-2 md:order-2'
-                        }`}
-                    >
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-3">
-                                <img
-                                    src="/quick-order-icon-192.png"
-                                    alt="Floor Order"
-                                    className="w-12 h-12 rounded-2xl border border-slate-200 dark:border-dark-border shrink-0"
-                                />
+                        <div className="w-full mt-6 space-y-3 text-left">
+                            <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#f4f7fe] dark:bg-dark-card border border-blue-200/70 dark:border-dark-border">
+                                <span className="w-12 h-12 rounded-xl bg-white dark:bg-dark-bg border border-blue-200/80 dark:border-dark-border text-primary dark:text-blue-400 flex items-center justify-center shrink-0">
+                                    <Icons.Share2 className="w-5 h-5" />
+                                </span>
                                 <div>
-                                    <h2 className="text-lg font-extrabold leading-tight">
-                                        Floor Quick Order
-                                    </h2>
-                                    <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted mt-0.5">
-                                        Rajesh Engineering Works
+                                    <p className="text-base font-extrabold leading-tight">
+                                        1. Tap Share at bottom
+                                    </p>
+                                    <p className="text-[13px] font-semibold text-slate-500 dark:text-dark-muted mt-0.5">
+                                        Square icon with up-arrow
                                     </p>
                                 </div>
                             </div>
 
-                            {platform.isStandalone || installedThisSession ? (
-                                <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 p-4 space-y-1">
-                                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                                        <Icons.Check className="w-4 h-4 shrink-0" />
-                                        <span>Installed on Home Screen</span>
-                                    </div>
-                                    <p className="text-xs text-emerald-700/90 dark:text-emerald-200/85 leading-relaxed">
-                                        This phone is running inside the standalone Floor Order app cleanly.
+                            <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#f4f7fe] dark:bg-dark-card border border-blue-200/70 dark:border-dark-border">
+                                <span className="w-12 h-12 rounded-xl bg-white dark:bg-dark-bg border border-blue-200/80 dark:border-dark-border text-primary dark:text-blue-400 flex items-center justify-center shrink-0">
+                                    <Icons.PlusSquare className="w-5 h-5" />
+                                </span>
+                                <div>
+                                    <p className="text-base font-extrabold leading-tight">
+                                        2. Add to Home Screen
+                                    </p>
+                                    <p className="text-[13px] font-semibold text-slate-500 dark:text-dark-muted mt-0.5">
+                                        Scroll down slightly, tap Add
                                     </p>
                                 </div>
-                            ) : platform.isInApp ? (
-                                <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 p-4 space-y-1.5">
-                                    <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                                        Opened inside an In-App Browser
-                                    </p>
-                                    <p className="text-xs text-amber-700 dark:text-amber-200/85 leading-relaxed">
-                                        WhatsApp/Instagram browsers block Home Screen installation. Tap the menu (⋯) and choose <b>Open in Chrome</b> or <b>Open in Safari</b>.
-                                    </p>
-                                </div>
-                            ) : iosNeedsInstall ? (
-                                <div className="space-y-3">
-                                    <div className="rounded-2xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200/80 dark:border-blue-500/30 p-3.5 text-xs font-semibold text-blue-900 dark:text-blue-200">
-                                        Apple requires 3 quick taps in Safari to save Floor Order to your iPhone Home Screen:
-                                    </div>
-                                    <ol className="space-y-2.5 text-xs font-medium text-slate-700 dark:text-slate-200">
-                                        <li className="flex items-start gap-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-3">
-                                            <span className="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center shrink-0">
-                                                1
-                                            </span>
-                                            <span>
-                                                Tap the <b>Share</b> icon (box with arrow) at the bottom of Safari.
-                                            </span>
-                                        </li>
-                                        <li className="flex items-start gap-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-3">
-                                            <span className="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center shrink-0">
-                                                2
-                                            </span>
-                                            <span>
-                                                Scroll and tap <b>Add to Home Screen</b>, then tap <b>Add</b>.
-                                            </span>
-                                        </li>
-                                        <li className="flex items-start gap-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-3">
-                                            <span className="w-6 h-6 rounded-full bg-primary text-white font-bold flex items-center justify-center shrink-0">
-                                                3
-                                            </span>
-                                            <span>
-                                                Open the new <b>Floor Order</b> icon from your Home Screen.
-                                            </span>
-                                        </li>
-                                    </ol>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    <div className="rounded-2xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border p-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                                        {installPrompt
-                                            ? 'Chrome detected! Tap Install App below to add Floor Order directly to your Home Screen in one step.'
-                                            : 'To install from Chrome Android, tap the Install button (when Chrome offers it) or open Chrome menu (⋮) → Install app / Add to Home screen.'}
-                                    </div>
-                                    {installPrompt && (
-                                        <button
-                                            type="button"
-                                            disabled={installing}
-                                            onClick={() => void handleAndroidInstall()}
-                                            className="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-bold flex items-center justify-center gap-2 shadow-xs active:scale-[0.99] transition-transform disabled:opacity-60"
-                                        >
-                                            <Icons.Download className="w-4 h-4" />
-                                            <span>
-                                                {installing ? 'Opening Install...' : 'Install Floor Order App'}
-                                            </span>
-                                        </button>
-                                    )}
-                                </div>
-                            )}
+                            </div>
                         </div>
 
-                        <div className="pt-2 space-y-2">
-                            <button
-                                type="button"
-                                onClick={() => navigate('/quick-order')}
-                                className={`w-full h-11 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-colors ${
-                                    platform.isStandalone || installedThisSession || !installPrompt
-                                        ? 'bg-primary hover:bg-primary-hover text-white'
-                                        : 'border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg text-slate-800 dark:text-slate-100'
-                                }`}
-                            >
-                                <span>Open Floor Order</span>
-                                <Icons.ChevronRight className="w-4 h-4" />
-                            </button>
+                        <div className="mt-6 inline-flex items-center gap-1.5 text-[13px] font-extrabold text-primary dark:text-blue-400">
+                            <span>Tap Share right below</span>
+                            <Icons.ArrowDown className="w-4 h-4" />
                         </div>
-                    </section>
+                    </>
+                ) : (
+                    <>
+                        <img
+                            src="/pwa-icon-192.png"
+                            alt="Rajesh Engineering"
+                            className="w-[88px] h-[88px] rounded-[22px] shadow-lg shadow-blue-900/15 mb-5"
+                        />
+                        <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">
+                            Rajesh Engineering
+                        </h1>
+                        <p className="mt-2 text-[15px] font-medium text-slate-500 dark:text-dark-muted leading-relaxed max-w-[270px]">
+                            Tap the blue button below to save this app to your Home Screen.
+                        </p>
 
-                    {/* Scannable QR Card */}
-                    <section
-                        className={`bg-white dark:bg-dark-card rounded-3xl border border-slate-200/80 dark:border-dark-border p-5 sm:p-6 shadow-sm flex flex-col items-center justify-between text-center gap-4 ${
-                            isPhoneFormFactor ? 'order-2' : 'order-1 md:order-1'
-                        }`}
-                    >
-                        <div className="space-y-1">
-                            <h2 className="text-lg font-extrabold">Scan with Phone Camera</h2>
-                            <p className="text-xs font-medium text-slate-500 dark:text-dark-muted max-w-xs">
-                                Point any iPhone or Android camera at this QR code to open this PWA install test page directly.
+                        <button
+                            type="button"
+                            disabled={installing}
+                            onClick={() => void handleAndroidInstall()}
+                            className="mt-7 w-full h-[60px] rounded-2xl bg-primary hover:bg-primary-hover text-white text-[18px] font-extrabold flex items-center justify-center gap-2.5 shadow-lg shadow-blue-900/25 active:scale-[0.98] transition-transform disabled:opacity-60"
+                        >
+                            <Icons.Download className="w-5 h-5" />
+                            <span>{installing ? 'Installing...' : 'Install App'}</span>
+                        </button>
+
+                        {showManualHint ? (
+                            <div className="w-full mt-5 rounded-2xl bg-[#f4f7fe] dark:bg-dark-card border border-blue-200/70 dark:border-dark-border p-4 text-left space-y-1">
+                                <p className="text-sm font-extrabold text-slate-900 dark:text-dark-text">
+                                    Tap ⋮ at top right → Install app
+                                </p>
+                                <p className="text-xs font-medium text-slate-500 dark:text-dark-muted leading-relaxed">
+                                    {env.isHttpsSecure
+                                        ? 'Your browser paused the instant popup — you can still add it in 2 taps from Chrome menu (⋮) → Install app / Add to Home screen.'
+                                        : 'Testing over HTTP blocks instant install popups — scan on HTTPS Vercel to trigger the 1-tap Install popup.'}
+                                </p>
+                            </div>
+                        ) : (
+                            <p className="mt-4 text-xs font-semibold text-slate-400 dark:text-dark-muted">
+                                No popup? Tap <b>⋮</b> at top right → <b>Install app</b>
+                            </p>
+                        )}
+                    </>
+                )}
+            </main>
+
+            {/* ================= DESKTOP / PRINTABLE QR SCREEN ================= */}
+            <main className="hidden md:flex flex-1 items-center justify-center p-8">
+                <div className="max-w-md w-full bg-white dark:bg-dark-card rounded-3xl border border-slate-200/80 dark:border-dark-border p-8 shadow-sm flex flex-col items-center text-center gap-5">
+                    <div className="flex items-center gap-3">
+                        <img
+                            src="/pwa-icon-192.png"
+                            alt="Rajesh Engineering"
+                            className="w-12 h-12 rounded-2xl border border-slate-200 dark:border-dark-border"
+                        />
+                        <div className="text-left">
+                            <h1 className="text-lg font-extrabold leading-tight">
+                                Rajesh Engineering
+                            </h1>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted">
+                                Phone Home Screen Install Test
                             </p>
                         </div>
+                    </div>
 
+                    <div className="relative p-5 rounded-2xl bg-white border border-slate-200">
                         <QrCodeBox
-                            value={platform.originUrl}
-                            size={208}
-                            alt="QR code for Floor Order PWA test page"
+                            value={env.qrUrl}
+                            size={200}
+                            alt="QR code to open install test page on phone"
+                            className="border-0! p-0! shadow-none!"
                         />
+                    </div>
 
-                        <div className="w-full space-y-2">
-                            <div className="rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border px-3 py-2 text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate">
-                                {platform.originUrl}
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => void handleCopyLink()}
-                                className="w-full h-10 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5"
-                            >
-                                <Icons.Copy className="w-3.5 h-3.5" />
-                                <span>Copy Test Link</span>
-                            </button>
+                    <p className="text-xs font-medium text-slate-500 dark:text-dark-muted max-w-xs leading-relaxed">
+                        Scan with any Android or iPhone camera. Phones automatically see the clean 1-screen install page with zero clutter.
+                    </p>
+
+                    <div className="w-full space-y-2">
+                        <div className="rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200/80 dark:border-dark-border px-3 py-2 text-[11px] font-mono text-slate-500 dark:text-slate-300 truncate">
+                            {env.qrUrl}
                         </div>
-                    </section>
+                        <button
+                            type="button"
+                            onClick={() => void handleCopyLink()}
+                            className="w-full h-10 rounded-xl border border-slate-200 dark:border-dark-border bg-slate-50 dark:bg-dark-bg hover:bg-slate-100 dark:hover:bg-dark-hover text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5"
+                        >
+                            <Icons.Copy className="w-3.5 h-3.5" />
+                            <span>Copy Test Link</span>
+                        </button>
+                    </div>
                 </div>
             </main>
         </div>
