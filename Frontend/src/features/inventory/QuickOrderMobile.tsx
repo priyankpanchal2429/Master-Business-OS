@@ -1618,7 +1618,11 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             {showSendConfirm && (
                 <div
                     onClick={() => setShowSendConfirm(false)}
-                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-start sm:items-center justify-center pt-12 sm:p-4 px-4 pb-6 overflow-y-auto"
+                    className={`fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex justify-center overflow-y-auto ${
+                        !savedRequesterName && isTypingCustomRequester
+                            ? 'items-start sm:items-center pt-12 sm:p-4 px-4 pb-6'
+                            : 'items-center p-4'
+                    }`}
                 >
                     <div
                         role="dialog"
