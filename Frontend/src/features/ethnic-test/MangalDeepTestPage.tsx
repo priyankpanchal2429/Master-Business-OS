@@ -1,12 +1,12 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     ChevronLeft,
-    ChevronRight,
     Heart,
     Home,
     LayoutGrid,
     MessageCircle,
     Moon,
+    MoreVertical,
     Search,
     SlidersHorizontal,
     Sun,
@@ -54,15 +54,37 @@ export const MangalDeepTestPage: React.FC = () => {
     const [search, setSearch] = useState('');
     const [offerIndex, setOfferIndex] = useState(0);
     const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [selectedProductId, setSelectedProductId] = useState<string>(ETHNIC_PRODUCTS[1].id);
     const [wishlist, setWishlist] = useState<Record<string, boolean>>({
         'MD-101': true,
         'MD-102': true,
     });
 
+    const offerTrackRef = useRef<HTMLDivElement | null>(null);
+    const menuWrapRef = useRef<HTMLDivElement | null>(null);
+
     useEffect(() => {
         applyThemePreference(isDarkMode);
     }, [isDarkMode]);
+
+    useEffect(() => {
+        if (!menuOpen) return;
+        const onPointerDown = (e: MouseEvent) => {
+            if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
+                setMenuOpen(false);
+            }
+        };
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setMenuOpen(false);
+        };
+        document.addEventListener('mousedown', onPointerDown);
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', onPointerDown);
+            window.removeEventListener('keydown', onKeyDown);
+        };
+    }, [menuOpen]);
 
     const wishedCount = useMemo(
         () => Object.values(wishlist).filter(Boolean).length,
@@ -93,7 +115,6 @@ export const MangalDeepTestPage: React.FC = () => {
         [selectedProductId]
     );
 
-    const activeOffer = ETHNIC_OFFERS[offerIndex] || ETHNIC_OFFERS[0];
     const hasActiveFilters = color !== 'All' || sort !== 'featured';
 
     const toggleWish = (productId: string) => {
@@ -107,12 +128,14 @@ export const MangalDeepTestPage: React.FC = () => {
     const openProduct = (productId: string) => {
         setSelectedProductId(productId);
         setView('detail');
+        setMenuOpen(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const pickCategory = (nextCat: 'All' | EthnicCategoryId) => {
         setCategory(nextCat);
         setView('catalog');
+        setMenuOpen(false);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -129,26 +152,46 @@ export const MangalDeepTestPage: React.FC = () => {
             try {
                 await navigator.share({
                     title: `${product.name} — ${BOUTIQUE_CONFIG.brandName}`,
-                    text: `${product.name} (${product.color}) — Inquire with ${BOUTIQUE_CONFIG.curatorName}`,
+                    text: `${product.name} (${product.color}) — Inquire on WhatsApp`,
                     url: waUrl,
                 });
                 return;
             } catch {
-                // Fall back to copying link if user cancelled or native share failed
+                // Fall back to clipboard if native share cancelled/unsupported
             }
         }
         try {
             await navigator.clipboard.writeText(waUrl);
             showToast('WhatsApp inquiry link copied', 'success');
         } catch {
-            showToast('Tap WhatsApp below to send details', 'info');
+            showToast('Tap For More Details below', 'info');
         }
     };
 
-    const cycleOffer = (delta: number) => {
-        setOfferIndex(
-            prev => (prev + delta + ETHNIC_OFFERS.length) % ETHNIC_OFFERS.length
+    const handleOfferScroll = () => {
+        const track = offerTrackRef.current;
+        if (!track || !track.firstElementChild) return;
+        const firstCard = track.firstElementChild as HTMLElement;
+        const step = firstCard.getBoundingClientRect().width + 12;
+        if (step <= 0) return;
+        const idx = Math.max(
+            0,
+            Math.min(ETHNIC_OFFERS.length - 1, Math.round(track.scrollLeft / step))
         );
+        if (idx !== offerIndex) setOfferIndex(idx);
+    };
+
+    const scrollToOffer = (index: number) => {
+        const clamped = Math.max(0, Math.min(ETHNIC_OFFERS.length - 1, index));
+        setOfferIndex(clamped);
+        const track = offerTrackRef.current;
+        if (track && track.children[clamped]) {
+            (track.children[clamped] as HTMLElement).scrollIntoView({
+                behavior: 'smooth',
+                inline: 'start',
+                block: 'nearest',
+            });
+        }
     };
 
     if (view === 'detail') {
@@ -197,7 +240,7 @@ export const MangalDeepTestPage: React.FC = () => {
                                 className="text-[11px] font-bold mt-0.5"
                                 style={{ color: 'var(--md-muted)' }}
                             >
-                                by {BOUTIQUE_CONFIG.curatorName}
+                                {BOUTIQUE_CONFIG.tagline}
                             </span>
                         </div>
                     ) : (
@@ -257,29 +300,14 @@ export const MangalDeepTestPage: React.FC = () => {
                         })}
                     </nav>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    {/* Single Clean Top-Right 3-Dot Menu */}
+                    <div ref={menuWrapRef} className="relative shrink-0">
                         <button
                             type="button"
-                            onClick={() => setIsDarkMode(prev => !prev)}
-                            aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                            className="w-11 h-11 rounded-full border flex items-center justify-center cursor-pointer"
-                            style={{
-                                backgroundColor: 'var(--md-surface-soft)',
-                                borderColor: 'var(--md-border)',
-                                color: 'var(--md-ink)',
-                            }}
-                        >
-                            {isDarkMode ? (
-                                <Sun size={18} strokeWidth={2.1} aria-hidden="true" />
-                            ) : (
-                                <Moon size={18} strokeWidth={2.1} aria-hidden="true" />
-                            )}
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setView('saved')}
-                            aria-label={`Saved items (${wishedCount})`}
+                            onClick={() => setMenuOpen(prev => !prev)}
+                            aria-haspopup="menu"
+                            aria-expanded={menuOpen}
+                            aria-label="Open menu"
                             className="relative w-11 h-11 rounded-full border flex items-center justify-center cursor-pointer"
                             style={{
                                 backgroundColor: 'var(--md-surface-soft)',
@@ -287,7 +315,7 @@ export const MangalDeepTestPage: React.FC = () => {
                                 color: 'var(--md-ink)',
                             }}
                         >
-                            <Heart size={18} strokeWidth={2.1} aria-hidden="true" />
+                            <MoreVertical size={18} strokeWidth={2.2} aria-hidden="true" />
                             {wishedCount > 0 && (
                                 <span
                                     className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10.5px] font-extrabold flex items-center justify-center"
@@ -301,20 +329,75 @@ export const MangalDeepTestPage: React.FC = () => {
                             )}
                         </button>
 
-                        <a
-                            href={buildShortlistWhatsAppUrl([])}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={`Message ${BOUTIQUE_CONFIG.curatorName} on WhatsApp`}
-                            className="w-11 h-11 rounded-full border flex items-center justify-center"
-                            style={{
-                                backgroundColor: 'var(--md-surface-soft)',
-                                borderColor: 'var(--md-border)',
-                                color: 'var(--md-crimson-text)',
-                            }}
-                        >
-                            <MessageCircle size={18} strokeWidth={2.1} aria-hidden="true" />
-                        </a>
+                        {menuOpen && (
+                            <div
+                                role="menu"
+                                aria-label="Menu options"
+                                className="absolute right-0 mt-2 w-56 rounded-2xl border shadow-xl p-1.5 z-40 space-y-0.5"
+                                style={{
+                                    backgroundColor: 'var(--md-surface)',
+                                    borderColor: 'var(--md-border)',
+                                }}
+                            >
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setView('saved');
+                                        setMenuOpen(false);
+                                    }}
+                                    className="w-full min-h-11 px-3 rounded-xl flex items-center justify-between text-xs sm:text-sm font-bold cursor-pointer hover:opacity-90"
+                                    style={{ color: 'var(--md-ink)' }}
+                                >
+                                    <span className="inline-flex items-center gap-2.5">
+                                        <Heart size={16} strokeWidth={2.1} aria-hidden="true" />
+                                        <span>Saved Shortlist</span>
+                                    </span>
+                                    {wishedCount > 0 && (
+                                        <span
+                                            className="px-2 py-0.5 rounded-full text-[11px] font-extrabold"
+                                            style={{
+                                                backgroundColor: 'var(--md-surface-tint)',
+                                                color: 'var(--md-crimson-text)',
+                                            }}
+                                        >
+                                            {wishedCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                        setIsDarkMode(prev => !prev);
+                                        setMenuOpen(false);
+                                    }}
+                                    className="w-full min-h-11 px-3 rounded-xl flex items-center gap-2.5 text-xs sm:text-sm font-bold cursor-pointer hover:opacity-90"
+                                    style={{ color: 'var(--md-ink)' }}
+                                >
+                                    {isDarkMode ? (
+                                        <Sun size={16} strokeWidth={2.1} aria-hidden="true" />
+                                    ) : (
+                                        <Moon size={16} strokeWidth={2.1} aria-hidden="true" />
+                                    )}
+                                    <span>{isDarkMode ? 'Light Mode' : 'Dark Mode'}</span>
+                                </button>
+
+                                <a
+                                    role="menuitem"
+                                    href={buildShortlistWhatsAppUrl(savedProducts)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    onClick={() => setMenuOpen(false)}
+                                    className="w-full min-h-11 px-3 rounded-xl flex items-center gap-2.5 text-xs sm:text-sm font-bold"
+                                    style={{ color: 'var(--md-crimson-text)' }}
+                                >
+                                    <MessageCircle size={16} strokeWidth={2.1} aria-hidden="true" />
+                                    <span>For More Details</span>
+                                </a>
+                            </div>
+                        )}
                     </div>
                 </div>
             </header>
@@ -412,111 +495,98 @@ export const MangalDeepTestPage: React.FC = () => {
                             })}
                         </div>
 
-                        {/* Top Editorial Offer Card */}
-                        <section
-                            aria-label="Festive Offers"
-                            className="relative rounded-3xl overflow-hidden border min-h-[200px] sm:min-h-[250px] flex items-center"
-                            style={{
-                                backgroundColor: 'var(--md-surface-tint)',
-                                borderColor: 'var(--md-border)',
-                            }}
-                        >
-                            <img
-                                src={activeOffer.img}
-                                alt={activeOffer.title}
-                                className="absolute inset-0 w-full h-full object-cover object-right"
-                            />
+                        {/* Swipeable Horizontal Offer Cards Track (Line-by-Line Card Copy) */}
+                        <section aria-label="Festive Offers" className="space-y-2">
                             <div
-                                className="absolute inset-0"
-                                aria-hidden="true"
-                                style={{
-                                    background: isDarkMode
-                                        ? 'linear-gradient(90deg, rgba(49, 29, 32, 0.96) 46%, rgba(49, 29, 32, 0.55) 75%, rgba(49, 29, 32, 0.1) 100%)'
-                                        : 'linear-gradient(90deg, rgba(248, 232, 233, 0.97) 46%, rgba(248, 232, 233, 0.42) 75%, rgba(248, 232, 233, 0) 100%)',
-                                }}
-                            />
-
-                            <div className="relative z-10 p-5 sm:p-8 pb-10 max-w-[70%] sm:max-w-[54%] space-y-2">
-                                <span
-                                    className="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold"
-                                    style={{
-                                        backgroundColor: 'var(--md-surface)',
-                                        color: 'var(--md-crimson-text)',
-                                    }}
-                                >
-                                    {activeOffer.pill}
-                                </span>
-                                <h1
-                                    className="text-xl sm:text-3xl font-bold leading-tight"
-                                    style={{
-                                        fontFamily: "'Playfair Display', Georgia, serif",
-                                        color: 'var(--md-ink)',
-                                    }}
-                                >
-                                    {activeOffer.title}
-                                </h1>
-                                <p
-                                    className="text-xs sm:text-sm font-semibold leading-snug"
-                                    style={{ color: 'var(--md-muted)' }}
-                                >
-                                    {activeOffer.subtitle}
-                                </p>
-                                <div className="pt-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => pickCategory(activeOffer.targetCategory)}
-                                        className="min-h-11 px-4 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-opacity hover:opacity-95"
+                                ref={offerTrackRef}
+                                onScroll={handleOfferScroll}
+                                className="flex gap-3 overflow-x-auto snap-x snap-mandatory mangal-scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
+                            >
+                                {ETHNIC_OFFERS.map(offer => (
+                                    <article
+                                        key={offer.id}
+                                        className="relative flex-none w-[90%] sm:w-[76%] md:w-[62%] snap-start rounded-3xl overflow-hidden border min-h-[190px] sm:min-h-[230px] flex items-center"
                                         style={{
-                                            backgroundColor: 'var(--md-crimson)',
-                                            color: 'var(--md-on-crimson)',
+                                            backgroundColor: 'var(--md-surface-tint)',
+                                            borderColor: 'var(--md-border)',
                                         }}
                                     >
-                                        {activeOffer.ctaLabel}
-                                    </button>
-                                </div>
+                                        <img
+                                            src={offer.img}
+                                            alt={offer.title}
+                                            className="absolute inset-0 w-full h-full object-cover object-right-top"
+                                        />
+                                        <div
+                                            className="absolute inset-0"
+                                            aria-hidden="true"
+                                            style={{
+                                                background: isDarkMode
+                                                    ? 'linear-gradient(90deg, rgba(49, 29, 32, 0.97) 48%, rgba(49, 29, 32, 0.56) 76%, rgba(49, 29, 32, 0.1) 100%)'
+                                                    : 'linear-gradient(90deg, rgba(248, 232, 233, 0.98) 48%, rgba(248, 232, 233, 0.45) 76%, rgba(248, 232, 233, 0) 100%)',
+                                            }}
+                                        />
+
+                                        <div className="relative z-10 p-5 sm:p-7 w-[72%] sm:w-[62%] flex flex-col items-start gap-2">
+                                            <span
+                                                className="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold whitespace-nowrap"
+                                                style={{
+                                                    backgroundColor: 'var(--md-surface)',
+                                                    color: 'var(--md-crimson-text)',
+                                                }}
+                                            >
+                                                {offer.pill}
+                                            </span>
+                                            <h2
+                                                className="text-xl sm:text-2xl font-bold leading-tight"
+                                                style={{
+                                                    fontFamily: "'Playfair Display', Georgia, serif",
+                                                    color: 'var(--md-ink)',
+                                                }}
+                                            >
+                                                {offer.title}
+                                            </h2>
+                                            <p
+                                                className="text-xs sm:text-sm font-semibold leading-snug"
+                                                style={{ color: 'var(--md-muted)' }}
+                                            >
+                                                {offer.subtitle}
+                                            </p>
+                                            <button
+                                                type="button"
+                                                onClick={() => pickCategory(offer.targetCategory)}
+                                                className="mt-1 min-h-10 px-4 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer transition-opacity hover:opacity-95"
+                                                style={{
+                                                    backgroundColor: 'var(--md-crimson)',
+                                                    color: 'var(--md-on-crimson)',
+                                                }}
+                                            >
+                                                {offer.ctaLabel}
+                                            </button>
+                                        </div>
+                                    </article>
+                                ))}
                             </div>
 
-                            {/* Carousel Dots + Accessible Prev/Next Controls */}
-                            <div className="absolute bottom-2.5 left-4 sm:left-8 right-4 z-10 flex items-center justify-between">
-                                <div className="flex items-center gap-1">
-                                    {ETHNIC_OFFERS.map((offer, idx) => (
-                                        <button
-                                            key={offer.id}
-                                            type="button"
-                                            onClick={() => setOfferIndex(idx)}
-                                            aria-pressed={offerIndex === idx}
-                                            aria-label={`Show offer ${idx + 1}: ${offer.title}`}
-                                            className="w-7 h-7 flex items-center justify-center cursor-pointer"
-                                        >
-                                            <span
-                                                className="block h-1.5 rounded-full transition-all"
-                                                style={{
-                                                    width: offerIndex === idx ? '18px' : '7px',
-                                                    backgroundColor: 'var(--md-crimson-text)',
-                                                    opacity: offerIndex === idx ? 1 : 0.35,
-                                                }}
-                                            />
-                                        </button>
-                                    ))}
-                                </div>
-                                <div className="flex items-center gap-1.5">
+                            <div className="flex items-center justify-center gap-1">
+                                {ETHNIC_OFFERS.map((offer, idx) => (
                                     <button
+                                        key={offer.id}
                                         type="button"
-                                        onClick={() => cycleOffer(-1)}
-                                        aria-label="Previous offer"
-                                        className="w-9 h-9 rounded-full bg-white/90 text-[#1f1113] flex items-center justify-center shadow-2xs cursor-pointer"
+                                        onClick={() => scrollToOffer(idx)}
+                                        aria-pressed={offerIndex === idx}
+                                        aria-label={`Show offer ${idx + 1}: ${offer.title}`}
+                                        className="w-7 h-7 flex items-center justify-center cursor-pointer"
                                     >
-                                        <ChevronLeft size={16} aria-hidden="true" />
+                                        <span
+                                            className="block h-1.5 rounded-full transition-all"
+                                            style={{
+                                                width: offerIndex === idx ? '18px' : '7px',
+                                                backgroundColor: 'var(--md-crimson-text)',
+                                                opacity: offerIndex === idx ? 1 : 0.30,
+                                            }}
+                                        />
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => cycleOffer(1)}
-                                        aria-label="Next offer"
-                                        className="w-9 h-9 rounded-full bg-white/90 text-[#1f1113] flex items-center justify-center shadow-2xs cursor-pointer"
-                                    >
-                                        <ChevronRight size={16} aria-hidden="true" />
-                                    </button>
-                                </div>
+                                ))}
                             </div>
                         </section>
 
@@ -563,7 +633,7 @@ export const MangalDeepTestPage: React.FC = () => {
                             </div>
                         </section>
 
-                        {/* Trending Now Grid */}
+                        {/* Trending Now Grid (Full Collection) */}
                         <section aria-label="Trending Collection" className="space-y-3">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-base sm:text-lg font-extrabold">Trending Now</h2>
@@ -578,7 +648,7 @@ export const MangalDeepTestPage: React.FC = () => {
                             </div>
 
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-                                {visibleProducts.slice(0, 4).map(product => (
+                                {visibleProducts.map(product => (
                                     <EthnicProductCard
                                         key={product.id}
                                         product={product}
@@ -730,7 +800,7 @@ export const MangalDeepTestPage: React.FC = () => {
                                     >
                                         <MessageCircle size={18} strokeWidth={2.1} aria-hidden="true" />
                                         <span>
-                                            Send All {savedProducts.length} to {BOUTIQUE_CONFIG.curatorName} ({BOUTIQUE_CONFIG.whatsappDisplay})
+                                            Send All {savedProducts.length} for More Details
                                         </span>
                                     </a>
                                 </div>
@@ -745,7 +815,7 @@ export const MangalDeepTestPage: React.FC = () => {
                             >
                                 <p className="text-base font-extrabold">No saved outfits yet</p>
                                 <p className="text-sm" style={{ color: 'var(--md-muted)' }}>
-                                    Tap the heart icon on any Saree, Blouse, or Chaniya Choli to shortlist and send to {BOUTIQUE_CONFIG.curatorName} on WhatsApp.
+                                    Tap the heart icon on any Saree, Blouse, or Chaniya Choli to shortlist and inquire on WhatsApp.
                                 </p>
                                 <button
                                     type="button"
@@ -819,7 +889,7 @@ export const MangalDeepTestPage: React.FC = () => {
                     href={buildShortlistWhatsAppUrl(savedProducts)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`WhatsApp ${BOUTIQUE_CONFIG.curatorName}`}
+                    aria-label="For More Details on WhatsApp"
                     className="w-12 h-11 rounded-full flex items-center justify-center"
                     style={{ color: 'var(--md-crimson-text)' }}
                 >

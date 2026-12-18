@@ -47,6 +47,13 @@ export interface EthnicOfferSlide {
     img: string;
 }
 
+export interface EthnicProductGallerySlide {
+    label: string;
+    img: string;
+    objectPosition?: string;
+    zoom?: number;
+}
+
 export interface EthnicProduct {
     id: string;
     name: string;
@@ -61,5 +68,6 @@ export interface EthnicProduct {
     work: string;
     sizes: string[];
     img: string;
+    gallery: EthnicProductGallerySlide[];
     description: string;
 }

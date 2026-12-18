@@ -7,9 +7,9 @@ import type {
 
 export const BOUTIQUE_CONFIG = {
     brandName: 'Mangal Deep',
+    tagline: 'Ethnic Boutique',
     curatorName: 'Ankit Patel',
     whatsappDigits: '918155899991',
-    whatsappDisplay: '+91 81558 99991',
 } as const;
 
 export const ETHNIC_CATEGORIES: EthnicCategory[] = [
@@ -32,9 +32,9 @@ export const ETHNIC_COLORS: EthnicColorOption[] = [
 export const ETHNIC_OFFERS: EthnicOfferSlide[] = [
     {
         id: 'festive-edit',
-        pill: 'Festive Edit · Up to 20% Off',
+        pill: 'Festive Offer · 20% Off',
         title: 'Mangal Deep Festive Edit',
-        subtitle: 'Banarasi Sarees, Chaniya Choli & Blouses.',
+        subtitle: 'Banarasi Sarees & Bridal Silk.',
         ctaLabel: 'Browse Offers',
         targetCategory: 'All',
         img: '/ethnic-test/hero-banner.jpg',
@@ -42,11 +42,20 @@ export const ETHNIC_OFFERS: EthnicOfferSlide[] = [
     {
         id: 'navratri-mirror',
         pill: 'Navratri Special',
-        title: 'Mirror Work Chaniya Choli',
-        subtitle: 'Handcrafted Gajji silk & Bandhani drapes.',
+        title: 'Mirror Chaniya Choli',
+        subtitle: 'Handcrafted Gajji silk & Bandhani.',
         ctaLabel: 'See Chaniya Choli',
         targetCategory: 'Chaniya Choli',
         img: '/ethnic-test/chaniya-choli-red.jpg',
+    },
+    {
+        id: 'designer-blouses',
+        pill: 'Blouse Boutique · ₹1,650+',
+        title: 'Designer Zari Blouses',
+        subtitle: 'Raw silk & velvet embroidery fits.',
+        ctaLabel: 'Explore Blouses',
+        targetCategory: 'Blouse',
+        img: '/ethnic-test/blouse-maroon.jpg',
     },
 ];
 
@@ -65,6 +74,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Antique Gold Zari Butti',
         sizes: ['Free Size (5.5m + Blouse)'],
         img: '/ethnic-test/saree-red.jpg',
+        gallery: [
+            { label: 'Front Look', img: '/ethnic-test/saree-red.jpg', objectPosition: 'top center' },
+            { label: 'Back & Pallu', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+            { label: 'Zari Border', img: '/ethnic-test/dupatta-maroon.jpg', objectPosition: 'center' },
+        ],
         description:
             'Classic Banarasi weave in rich crimson red with pallu zari border and matching unstitched blouse fabric.',
     },
@@ -82,6 +96,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Hand Mirror & Peacock Zari',
         sizes: ['S', 'M', 'L', 'XL'],
         img: '/ethnic-test/chaniya-choli-red.jpg',
+        gallery: [
+            { label: 'Full Look', img: '/ethnic-test/chaniya-choli-red.jpg', objectPosition: 'top center' },
+            { label: 'Side Flare & Mirror', img: '/ethnic-test/chaniya-detail.jpg', objectPosition: 'center' },
+            { label: 'Back & Drape', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+        ],
         description:
             'Full-flare 4.5m embroidered chaniya with crafted blouse choli and Bandhani zari dupatta.',
     },
@@ -99,6 +118,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Hand Zardozi Border',
         sizes: ['34', '36', '38', '40', '42'],
         img: '/ethnic-test/blouse-maroon.jpg',
+        gallery: [
+            { label: 'Front Fit', img: '/ethnic-test/blouse-maroon.jpg', objectPosition: 'top center' },
+            { label: 'Back Neckline', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+            { label: 'Sleeve Zari', img: '/ethnic-test/blouse-maroon.jpg', objectPosition: 'left 65%', zoom: 1.55 },
+        ],
         description:
             'Tailored sweetheart-neck maroon raw silk blouse finished with delicate gold floral zari sleeve embroidery.',
     },
@@ -116,6 +140,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Woven Double Ikat & Zari',
         sizes: ['Free Size (5.5m + Blouse)'],
         img: '/ethnic-test/patola-pink.jpg',
+        gallery: [
+            { label: 'Front Drape', img: '/ethnic-test/patola-pink.jpg', objectPosition: 'top center' },
+            { label: 'Back & Pallu', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+            { label: 'Weave Close-up', img: '/ethnic-test/patola-pink.jpg', objectPosition: 'center 70%', zoom: 1.55 },
+        ],
         description:
             'Vibrant rani pink Patola weave highlighted by a deep crimson border and rich woven pallu.',
     },
@@ -133,6 +162,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Beaded Zardozi Work',
         sizes: ['34', '36', '38', '40'],
         img: '/ethnic-test/blouse-emerald.jpg',
+        gallery: [
+            { label: 'Front Look', img: '/ethnic-test/blouse-emerald.jpg', objectPosition: 'top center' },
+            { label: 'Sleeve Cuff', img: '/ethnic-test/blouse-emerald.jpg', objectPosition: 'left 65%', zoom: 1.55 },
+            { label: 'Silk Drape', img: '/ethnic-test/dupatta-maroon.jpg', objectPosition: 'center' },
+        ],
         description:
             'Contrast emerald velvet designer blouse trimmed with bridal maroon silk cuffs and gold zardozi motifs.',
     },
@@ -150,6 +184,11 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Gota Patti Neckline & Dupatta',
         sizes: ['S', 'M', 'L', 'XL'],
         img: '/ethnic-test/kurti-wine.jpg',
+        gallery: [
+            { label: 'Front Look', img: '/ethnic-test/kurti-wine.jpg', objectPosition: 'top center' },
+            { label: 'Neck & Yoke', img: '/ethnic-test/kurti-wine.jpg', objectPosition: 'center 35%', zoom: 1.5 },
+            { label: 'Dupatta Fold', img: '/ethnic-test/dupatta-maroon.jpg', objectPosition: 'center' },
+        ],
         description:
             'Flowing deep wine-crimson Anarkali kurti paired with matching bottoms and gold-scalloped organza dupatta.',
     },
@@ -167,7 +206,34 @@ export const ETHNIC_PRODUCTS: EthnicProduct[] = [
         work: 'Gold Paisley Butti & Tassels',
         sizes: ['2.4m Full Length'],
         img: '/ethnic-test/dupatta-maroon.jpg',
+        gallery: [
+            { label: 'Folded Drape', img: '/ethnic-test/dupatta-maroon.jpg', objectPosition: 'center' },
+            { label: 'Tassels & Border', img: '/ethnic-test/dupatta-maroon.jpg', objectPosition: 'bottom center', zoom: 1.5 },
+            { label: 'Styled Look', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+        ],
         description:
             'Lustrous maroon-crimson Banarasi dupatta finished with hand-tied tassels to pair with any lehenga or suit.',
+    },
+    {
+        id: 'MD-108',
+        name: 'Scarlet Zari Bridal Lehenga Saree',
+        category: 'Saree',
+        occasion: 'Wedding',
+        color: 'Crimson Red',
+        colorHex: '#991B1B',
+        price: 8900,
+        mrp: 10500,
+        badge: 'Bridal Edit',
+        fabric: 'Pure Silk Brocade',
+        work: 'Heavy Border & Gold Butti',
+        sizes: ['Free Size (5.5m + Blouse)'],
+        img: '/ethnic-test/hero-banner.jpg',
+        gallery: [
+            { label: 'Full Silhouette', img: '/ethnic-test/hero-banner.jpg', objectPosition: 'right center' },
+            { label: 'Back & Pallu', img: '/ethnic-test/saree-back.jpg', objectPosition: 'top center' },
+            { label: 'Skirt Border', img: '/ethnic-test/chaniya-detail.jpg', objectPosition: 'bottom center' },
+        ],
+        description:
+            'Statement scarlet bridal lehenga-style saree draped with wide antique gold zari pallu and matching border.',
     },
 ];

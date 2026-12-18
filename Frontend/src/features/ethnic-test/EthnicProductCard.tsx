@@ -92,7 +92,7 @@ export const EthnicProductCard: React.FC<EthnicProductCardProps> = ({
                     </div>
 
                     <h4
-                        className="text-sm font-bold leading-snug line-clamp-2"
+                        className="text-sm font-normal leading-snug line-clamp-2"
                         style={{ color: 'var(--md-ink)' }}
                     >
                         {product.name}

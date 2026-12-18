@@ -54,4 +54,9 @@ describe('Mangal Deep ethnicInquiry service', () => {
         expect(decodedShortlist).toContain('MD-101');
         expect(decodedShortlist).toContain('MD-102');
     });
+
+    it('provides multi-angle gallery slides for every product', () => {
+        expect(ETHNIC_PRODUCTS.length).toBe(8);
+        expect(ETHNIC_PRODUCTS.every(p => p.gallery.length >= 2)).toBe(true);
+    });
 });
