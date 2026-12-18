@@ -12,7 +12,7 @@ import {
 } from './useFloorOrderNotifications';
 import {
     enableWebPushNotifications,
-    sendTestPushNotification,
+    runTestPushWithAutoRecovery,
     syncPushSubscriptionIfGranted
 } from './pushNotifications.service';
 
@@ -155,12 +155,10 @@ export const FloorOrderNotificationBell: React.FC = () => {
     const handleSendTestPush = async () => {
         setPushTesting(true);
         try {
-            const res = await sendTestPushNotification();
-            if (res.sent > 0) {
-                showToast('Test push notification sent.', 'success');
-            } else {
-                showToast('No active background devices subscribed yet.', 'warning');
-            }
+            const outcome = await runTestPushWithAutoRecovery('/inventory?tab=floor_orders');
+            setPermissionState(outcome.permission);
+            setPushSubscribed(outcome.subscribed);
+            showToast(outcome.message, outcome.ok ? 'success' : 'warning');
         } catch {
             showToast('Could not send test push notification.', 'error');
         } finally {

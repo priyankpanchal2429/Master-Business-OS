@@ -40,7 +40,7 @@ import {
 import {
     enableWebPushNotifications,
     isIosSafariNotInstalled,
-    sendTestPushNotification,
+    runTestPushWithAutoRecovery,
     setPreferredPushTargetRoute,
     syncAppBadgeCount,
     syncPushSubscriptionIfGranted
@@ -354,12 +354,10 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const handleTestPhoneAlert = async () => {
         setTestingPush(true);
         try {
-            const res = await sendTestPushNotification();
-            if (res.sent > 0) {
-                showToast('Test notification sent!', 'success');
-            } else {
-                showToast('No subscribed background device found yet.', 'warning');
-            }
+            const outcome = await runTestPushWithAutoRecovery('/quick-order?tab=pending');
+            setPermissionState(outcome.permission);
+            setPushSubscribed(outcome.subscribed);
+            showToast(outcome.message, outcome.ok ? 'success' : 'warning');
         } catch {
             showToast('Could not send test push notification.', 'error');
         } finally {

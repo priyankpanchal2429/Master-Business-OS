@@ -26,6 +26,18 @@ if (missingVars.length > 0) {
 
 const parsedPort = parseInt(process.env.PORT || '5001', 10);
 
+const rawVapidSubject = (process.env.VAPID_SUBJECT || '').trim();
+const normalizedFrontendOrigin = (process.env.FRONTEND_URL || 'https://master-business-os.vercel.app')
+    .trim()
+    .replace(/\/+$/, '');
+const fallbackHttpsSubject = normalizedFrontendOrigin.startsWith('https://')
+    ? normalizedFrontendOrigin
+    : 'https://master-business-os.vercel.app';
+const validVapidSubject =
+    rawVapidSubject && !rawVapidSubject.endsWith('.local')
+        ? rawVapidSubject
+        : fallbackHttpsSubject;
+
 export const config = {
     env: process.env.NODE_ENV || 'development',
     port: Number.isNaN(parsedPort) ? 5001 : parsedPort,
@@ -42,6 +54,6 @@ export const config = {
     push: {
         publicKey: (process.env.VAPID_PUBLIC_KEY || '').trim(),
         privateKey: (process.env.VAPID_PRIVATE_KEY || '').trim(),
-        subject: (process.env.VAPID_SUBJECT || 'mailto:admin@masterbusinessos.local').trim(),
+        subject: validVapidSubject,
     }
 };

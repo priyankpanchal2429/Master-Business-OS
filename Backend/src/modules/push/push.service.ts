@@ -147,14 +147,15 @@ export class PushService {
     static async sendToSubscriptions(
         subscriptions: IPushSubscription[],
         payload: PushNotificationPayload
-    ): Promise<{ sent: number; removed: number; failed: number }> {
+    ): Promise<{ total: number; sent: number; removed: number; failed: number; errors: string[] }> {
         if (!this.ensureVapidConfigured() || subscriptions.length === 0) {
-            return { sent: 0, removed: 0, failed: 0 };
+            return { total: subscriptions.length, sent: 0, removed: 0, failed: 0, errors: [] };
         }
 
         const serialized = JSON.stringify(payload);
         const expiredEndpoints: string[] = [];
         const succeededIds: mongoose.Types.ObjectId[] = [];
+        const errors: string[] = [];
         let sent = 0;
         let failed = 0;
 
@@ -179,10 +180,21 @@ export class PushService {
                         typeof err === 'object' && err !== null && 'statusCode' in err
                             ? Number((err as { statusCode?: unknown }).statusCode)
                             : 0;
+                    const bodyText =
+                        typeof err === 'object' && err !== null && 'body' in err
+                            ? String((err as { body?: unknown }).body || '').trim()
+                            : '';
+                    const msgText = err instanceof Error ? err.message : 'Push delivery failed';
+                    const detail = statusCode
+                        ? `HTTP ${statusCode}${bodyText ? `: ${bodyText.slice(0, 120)}` : ''}`
+                        : msgText;
+
                     if (statusCode === 404 || statusCode === 410) {
                         expiredEndpoints.push(sub.endpoint);
+                        errors.push(`Expired device token (${detail})`);
                     } else {
                         failed++;
+                        errors.push(detail);
                         console.warn('[PushService] Delivery error:', err);
                     }
                 }
@@ -199,15 +211,15 @@ export class PushService {
             );
         }
 
-        return { sent, removed: expiredEndpoints.length, failed };
+        return { total: subscriptions.length, sent, removed: expiredEndpoints.length, failed, errors };
     }
 
     static async broadcastNotification(
         payload: PushNotificationPayload,
         excludeEndpoint?: string
-    ): Promise<{ sent: number; removed: number; failed: number }> {
+    ): Promise<{ total: number; sent: number; removed: number; failed: number; errors: string[] }> {
         if (!this.ensureVapidConfigured()) {
-            return { sent: 0, removed: 0, failed: 0 };
+            return { total: 0, sent: 0, removed: 0, failed: 0, errors: ['Server VAPID keys missing'] };
         }
         const query = excludeEndpoint ? { endpoint: { $ne: excludeEndpoint } } : {};
         const subscriptions = await PushSubscription.find(query);

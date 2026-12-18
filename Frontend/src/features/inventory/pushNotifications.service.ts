@@ -98,12 +98,26 @@ export function syncAppBadgeCount(count: number): void {
 export async function registerPushServiceWorker(): Promise<ServiceWorkerRegistration | null> {
     if (!isWebPushSupported()) return null;
     try {
-        const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-        return registration;
+        await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        return await navigator.serviceWorker.ready;
     } catch (err) {
         console.warn('[MasterOS] Service worker registration failed:', err);
         return null;
     }
+}
+
+function subscriptionMatchesVapidKey(
+    subscription: PushSubscription,
+    expectedKey: Uint8Array<ArrayBuffer>
+): boolean {
+    const rawKey = subscription.options?.applicationServerKey;
+    if (!rawKey) return true;
+    const existingBytes = new Uint8Array(rawKey);
+    if (existingBytes.length !== expectedKey.length) return false;
+    for (let i = 0; i < existingBytes.length; i++) {
+        if (existingBytes[i] !== expectedKey[i]) return false;
+    }
+    return true;
 }
 
 async function fetchServerVapidPublicKey(): Promise<{ configured: boolean; publicKey: string | null }> {
@@ -149,15 +163,19 @@ export async function syncPushSubscriptionIfGranted(): Promise<PushSyncStatus> {
             return { supported: true, configured: false, subscribed: false, permission };
         }
 
+        const expectedKey = urlBase64ToUint8Array(publicKey);
         const existing = await registration.pushManager.getSubscription();
         if (existing) {
-            await saveSubscriptionToServer(existing);
-            return { supported: true, configured: true, subscribed: true, permission };
+            if (subscriptionMatchesVapidKey(existing, expectedKey)) {
+                await saveSubscriptionToServer(existing);
+                return { supported: true, configured: true, subscribed: true, permission };
+            }
+            await existing.unsubscribe().catch(() => false);
         }
 
         const created = await registration.pushManager.subscribe({
             userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(publicKey)
+            applicationServerKey: expectedKey
         });
         await saveSubscriptionToServer(created);
         return { supported: true, configured: true, subscribed: true, permission };
@@ -193,11 +211,69 @@ export async function enableWebPushNotifications(
     return syncPushSubscriptionIfGranted();
 }
 
-export async function sendTestPushNotification(): Promise<{ sent: number; failed: number }> {
+export interface PushTestResult {
+    total: number;
+    sent: number;
+    removed: number;
+    failed: number;
+    errors: string[];
+}
+
+export async function sendTestPushNotification(): Promise<PushTestResult> {
     const res = await api.post('/push/test');
     const data = res.data?.data || {};
     return {
+        total: Number(data.total) || 0,
         sent: Number(data.sent) || 0,
-        failed: Number(data.failed) || 0
+        removed: Number(data.removed) || 0,
+        failed: Number(data.failed) || 0,
+        errors: Array.isArray(data.errors) ? data.errors.map(String) : []
+    };
+}
+
+/**
+ * Sends a test push notification; if stale or missing on the backend, re-syncs this device
+ * and retries once automatically while surfacing exact upstream push errors.
+ */
+export async function runTestPushWithAutoRecovery(preferredRoutePath: string): Promise<{
+    ok: boolean;
+    message: string;
+    subscribed: boolean;
+    permission: BrowserNotificationSupportState;
+}> {
+    let res = await sendTestPushNotification();
+    if (res.sent > 0) {
+        return {
+            ok: true,
+            message: 'Test notification sent!',
+            subscribed: true,
+            permission: getBrowserNotificationPermission()
+        };
+    }
+
+    // Re-sync / re-subscribe cleanly if backend had 0 active rows or pruned a stale token
+    const syncStatus = await enableWebPushNotifications(preferredRoutePath);
+    if (syncStatus.subscribed && (res.total === 0 || res.removed > 0)) {
+        res = await sendTestPushNotification();
+        if (res.sent > 0) {
+            return {
+                ok: true,
+                message: 'Device re-synced and test notification sent!',
+                subscribed: true,
+                permission: syncStatus.permission
+            };
+        }
+    }
+
+    const reason = res.errors[0];
+    return {
+        ok: false,
+        message: reason
+            ? `Push failed: ${reason}`
+            : res.total === 0
+              ? 'No subscribed background device found yet.'
+              : 'Push delivery failed on upstream notification server.',
+        subscribed: syncStatus.subscribed,
+        permission: syncStatus.permission
     };
 }
