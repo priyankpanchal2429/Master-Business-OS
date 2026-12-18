@@ -17,7 +17,7 @@ export const ROUTE_LOADERS = {
     '/payroll': () => import('../features/payroll/Payroll').then(m => ({ default: m.Payroll })),
     '/inventory': () => import('../features/inventory/Inventory').then(m => ({ default: m.Inventory })),
     '/quick-order': () => import('../features/inventory/QuickOrderMobile').then(m => ({ default: m.QuickOrderMobile })),
-    '/pwa-test': () => import('../features/inventory/FloorOrderPwaTestPage').then(m => ({ default: m.FloorOrderPwaTestPage })),
+    '/pwa-test': () => import('../features/ethnic-test/MangalDeepTestPage').then(m => ({ default: m.MangalDeepTestPage })),
     '/reports': () => import('../features/reports/Reports').then(m => ({ default: m.Reports })),
     '/my-payslip': () => import('../features/payroll/Payslip').then(m => ({ default: m.Payslip })),
     '/utility-hub': () => import('../features/utility/UtilityHub').then(m => ({ default: m.UtilityHub })),

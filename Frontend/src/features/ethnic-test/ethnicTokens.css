@@ -1,0 +1,51 @@
+/* Scoped crimson & rosewood design tokens for the isolated Mangal Deep test storefront.
+   Does not alter global Master Business OS light/dark theme variables. */
+
+.mangal-theme {
+    --md-bg: #fcf7f7;
+    --md-surface: #ffffff;
+    --md-surface-soft: #faf2f2;
+    --md-surface-tint: #f7e6e7;
+    --md-border: #e5cfd1;
+    --md-crimson: #8b1e24;
+    --md-crimson-hover: #6d1318;
+    --md-crimson-text: #8b1e24;
+    --md-on-crimson: #ffffff;
+    --md-ink: #1f1113;
+    --md-muted: #5c4144;
+    --md-subtle: #6e4e52;
+    --md-shadow: 0 4px 16px rgba(84, 20, 24, 0.06);
+}
+
+.dark .mangal-theme {
+    --md-bg: #160e0f;
+    --md-surface: #1e1315;
+    --md-surface-soft: #28191c;
+    --md-surface-tint: #351f23;
+    --md-border: #4a2f33;
+    --md-crimson: #d93842;
+    --md-crimson-hover: #c42b35;
+    --md-crimson-text: #ff949b;
+    --md-on-crimson: #ffffff;
+    --md-ink: #fdf6f6;
+    --md-muted: #d7c0c2;
+    --md-subtle: #c5a6a9;
+    --md-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.mangal-scrollbar-none {
+    scrollbar-width: none;
+}
+
+.mangal-scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mangal-theme *,
+    .mangal-theme *::before,
+    .mangal-theme *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

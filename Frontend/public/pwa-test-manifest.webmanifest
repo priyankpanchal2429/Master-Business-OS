@@ -1,14 +1,14 @@
 {
   "id": "/pwa-test",
-  "name": "Rajesh Engineering",
-  "short_name": "Rajesh Eng",
-  "description": "Rajesh Engineering Works — Home Screen Install Test.",
+  "name": "Mangal Deep",
+  "short_name": "Mangal Deep",
+  "description": "Mangal Deep Traditional Sarees, Chaniya Choli & Designer Blouses.",
   "start_url": "/pwa-test",
   "scope": "/pwa-test",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#1c47c5",
+  "background_color": "#fcf7f7",
+  "theme_color": "#8b1e24",
   "icons": [
     {
       "src": "/pwa-icon-192.png",
