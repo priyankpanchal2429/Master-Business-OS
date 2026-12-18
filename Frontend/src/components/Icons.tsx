@@ -554,21 +554,22 @@ export const Icons = {
     ),
     Cow: (props: React.SVGProps<SVGSVGElement>) => (
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
-            <path d="M4 9l-1-3 3 1h9l3-1-1 3"></path>
-            <rect x="5" y="9" width="13" height="7" rx="2"></rect>
-            <path d="M7 16v4"></path>
-            <path d="M10 16v4"></path>
-            <path d="M14 16v4"></path>
-            <path d="M16 16v4"></path>
-            <path d="M18 10h2.5a1.5 1.5 0 0 1 1.5 1.5v1a1.5 1.5 0 0 1-1.5 1.5H18"></path>
+            <path d="M5 4c0 2.5 1 4 3 4.5M19 4c0 2.5-1 4-3 4.5" />
+            <path d="M3 10l4-1M21 10l-4-1" />
+            <path d="M7.5 8.5c1.2-.8 2.8-1 4.5-1s3.3.2 4.5 1l1 5.5c.4 2.8-1.8 5.5-5.5 5.5S6.1 16.8 6.5 14l1-5.5z" fill="currentColor" fillOpacity=".14" />
+            <path d="M7.5 14.5c1-.7 2.5-1 4.5-1s3.5.3 4.5 1" />
+            <circle cx="10" cy="11.5" r=".7" fill="currentColor" stroke="none" />
+            <circle cx="14" cy="11.5" r=".7" fill="currentColor" stroke="none" />
+            <circle cx="10.2" cy="16.5" r=".7" fill="currentColor" stroke="none" />
+            <circle cx="13.8" cy="16.5" r=".7" fill="currentColor" stroke="none" />
         </svg>
     ),
     Chicken: (props: React.SVGProps<SVGSVGElement>) => (
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" {...props}>
-            <path d="M9 5c0-1.5 1.5-2 2.5-1.5C12.5 2 14 2.5 14 4c0 .5-.2 1-.5 1.3A5 5 0 0 1 18 10c0 3-2.5 6-6 6s-6-2.5-6-5.5c0-1.2.4-2.3 1-3.2L5 5.5 7 6"></path>
-            <path d="M18 9l2 1-2 1"></path>
-            <path d="M10 16v4"></path>
-            <path d="M14 16v4"></path>
+            <path d="M12 4.5c.4-1.2 1.6-1.5 2.4-.7.8-.7 2-.2 2.1.9.9-.2 1.7.6 1.5 1.6v1.2l2.5 1.3-2.5 1.2v2c0 3.5-2.7 6-6.5 6S5 15.5 5 12c0-2 .8-3.8 2-5l1.5 1.5c1.2-.8 2.3-1 3.5-4z" fill="currentColor" fillOpacity=".14" />
+            <path d="M15.5 11.2c.6.8.5 2-.2 2.6-.6.5-1.3.1-1.3-.7" />
+            <circle cx="14.5" cy="7.8" r=".7" fill="currentColor" stroke="none" />
+            <path d="M9.5 18v2.5M13.5 18v2.5" />
         </svg>
     )
 };

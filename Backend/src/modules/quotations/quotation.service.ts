@@ -35,6 +35,24 @@ const normalizeStatus = (status: unknown): QuotationStatus =>
         ? (status as QuotationStatus)
         : 'draft';
 
+const MAX_GALLERY_IMAGES = 6;
+
+const sanitizeGalleryImages = (raw: unknown, primaryImage?: string): string[] => {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    if (primaryImage?.trim()) seen.add(primaryImage.trim());
+    const result: string[] = [];
+    for (const entry of raw) {
+        if (typeof entry !== 'string') continue;
+        const clean = entry.trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        result.push(clean);
+        if (result.length >= MAX_GALLERY_IMAGES) break;
+    }
+    return result;
+};
+
 export class QuotationService {
     // ── Catalog (Machines & Accessories) ──────────────────────────────────────
 
@@ -85,6 +103,10 @@ export class QuotationService {
             model_number: typeof payload.model_number === 'string' ? payload.model_number.trim() : '',
             description: typeof payload.description === 'string' ? payload.description.trim() : '',
             image_url: typeof payload.image_url === 'string' ? payload.image_url.trim() : '',
+            gallery_images: sanitizeGalleryImages(
+                payload.gallery_images,
+                typeof payload.image_url === 'string' ? payload.image_url : ''
+            ),
             motor_need: typeof payload.motor_need === 'string' ? payload.motor_need.trim() : '',
             capacity_cattle:
                 typeof payload.capacity_cattle === 'string' ? payload.capacity_cattle.trim() : '',
@@ -143,6 +165,13 @@ export class QuotationService {
 
         if (payload.image_url !== undefined) {
             existing.image_url = String(payload.image_url).trim();
+        }
+
+        if (payload.gallery_images !== undefined) {
+            existing.gallery_images = sanitizeGalleryImages(
+                payload.gallery_images,
+                existing.image_url
+            );
         }
 
         if (payload.motor_need !== undefined) {

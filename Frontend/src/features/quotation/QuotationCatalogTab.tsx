@@ -38,6 +38,7 @@ const DEFAULT_FORM: QuotationCatalogInput = {
     model_number: '',
     description: '',
     image_url: '',
+    gallery_images: [],
     motor_need: '',
     capacity_cattle: '',
     capacity_poultry: '',
@@ -147,6 +148,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
             model_number: item.model_number || '',
             description: item.description || '',
             image_url: item.image_url || '',
+            gallery_images: Array.isArray(item.gallery_images) ? [...item.gallery_images] : [],
             motor_need: item.motor_need || '',
             capacity_cattle: item.capacity_cattle || '',
             capacity_poultry: item.capacity_poultry || '',
@@ -171,6 +173,13 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
             showToast('Enter a valid http:// or https:// image address', 'warning');
             return;
         }
+        const cleanedGallery = (form.gallery_images || [])
+            .map(url => url.trim())
+            .filter(url => url.length > 0 && url !== trimmedImageUrl);
+        if (cleanedGallery.some(url => !isValidCatalogImageUrl(url))) {
+            showToast('One or more gallery image URLs are invalid', 'warning');
+            return;
+        }
         const parsedPrice = Number(priceInput || 0);
         if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
             showToast('Enter a valid non-negative price', 'warning');
@@ -186,6 +195,7 @@ export const QuotationCatalogTab: React.FC<QuotationCatalogTabProps> = ({
                 model_number: form.model_number.trim(),
                 description: form.description.trim(),
                 image_url: trimmedImageUrl,
+                gallery_images: cleanedGallery,
                 motor_need: form.item_type === 'machine' ? form.motor_need.trim() : '',
                 capacity_cattle: form.item_type === 'machine' ? form.capacity_cattle.trim() : '',
                 capacity_poultry: form.item_type === 'machine' ? form.capacity_poultry.trim() : '',

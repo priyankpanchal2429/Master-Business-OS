@@ -10,6 +10,7 @@ export interface IQuotationCatalogItem extends Document {
     model_number: string;
     description: string;
     image_url: string;
+    gallery_images: string[];
     motor_need: string;
     capacity_cattle: string;
     capacity_poultry: string;
@@ -53,6 +54,10 @@ const QuotationCatalogItemSchema = new Schema<IQuotationCatalogItem>(
             type: String,
             trim: true,
             default: '',
+        },
+        gallery_images: {
+            type: [String],
+            default: [],
         },
         motor_need: {
             type: String,

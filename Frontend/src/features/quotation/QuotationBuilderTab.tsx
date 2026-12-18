@@ -3,12 +3,10 @@ import { Icons } from '../../components/Icons';
 import { Button } from '../../components/ui/Button';
 import { IndianDateInput } from '../../components/ui/IndianDateInput';
 import { Modal } from '../../components/ui/Modal';
-import { openWhatsAppChatUrl } from '../../utils/whatsappPdfShare';
 import { extractQuotationError } from './quotation.service';
-import { exportQuotationPdf, shareQuotationToWhatsApp } from './quotationPdf';
+import { dispatchQuotationExportAction } from './quotationOutput';
 import { QuotationCatalogPicker } from './QuotationCatalogPicker';
 import { QuotationLineItemRow } from './QuotationLineItemRow';
-import { QuotationMobilePicker } from './QuotationMobilePicker';
 import {
     appendCatalogItemToLines,
     calculateQuotationTotals,
@@ -30,7 +28,6 @@ interface QuotationBuilderTabProps {
     onResetNew: () => void;
     onGoToCatalog: () => void;
     showToast: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
-    standaloneMobile?: boolean;
 }
 
 const inputCls =
@@ -51,17 +48,11 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
     onResetNew,
     onGoToCatalog,
     showToast,
-    standaloneMobile = false,
 }) => {
     const [pickerTab, setPickerTab] = useState<'machines' | 'accessories'>('machines');
-    const [mobileSection, setMobileSection] = useState<'machines' | 'accessories' | 'quote'>(
-        'machines'
-    );
     const [pickerSearch, setPickerSearch] = useState('');
     const [sharingWhatsApp, setSharingWhatsApp] = useState(false);
     const [zoomedImage, setZoomedImage] = useState<{ url: string; title: string } | null>(null);
-    const [customerModalOpen, setCustomerModalOpen] = useState(false);
-    const [pendingAction, setPendingAction] = useState<'save' | 'pdf' | 'whatsapp' | null>(null);
 
     const machines = useMemo(
         () => catalog.filter(item => item.item_type === 'machine'),
@@ -95,21 +86,6 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
             items: appendCatalogItemToLines(prev.items, catalogItem),
         }));
         showToast(`Added "${catalogItem.name}"`, 'success');
-    };
-
-    const adjustCatalogQty = (catalogItemId: string, delta: number) => {
-        setDraft(prev => {
-            const idx = prev.items.findIndex(line => line.catalog_item_id === catalogItemId);
-            if (idx < 0) return prev;
-            const currentQty = Number(prev.items[idx].qty) || 1;
-            const nextQty = currentQty + delta;
-            if (nextQty <= 0) {
-                return { ...prev, items: prev.items.filter((_, i) => i !== idx) };
-            }
-            const next = [...prev.items];
-            next[idx] = { ...next[idx], qty: nextQty };
-            return { ...prev, items: next };
-        });
     };
 
     const addCustomLine = (itemType: QuotationCatalogItemType) => {
@@ -155,56 +131,15 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
         }
 
         if (!target.customer_name.trim()) {
-            if (standaloneMobile) {
-                setPendingAction(action);
-                setCustomerModalOpen(true);
-            } else {
-                showToast('Please enter Customer Name first', 'warning');
-            }
+            showToast('Please enter Customer Name first', 'warning');
             return;
         }
 
         const saved = await onSave(action !== 'save', target);
         if (!saved) return;
 
-        if (action === 'pdf') {
-            try {
-                const filename = exportQuotationPdf(saved);
-                showToast(`Saved & downloaded ${filename}`, 'success');
-            } catch (error) {
-                showToast(extractQuotationError(error, 'Failed to export Quotation PDF'), 'error');
-            }
-            return;
-        }
-
-        if (action === 'whatsapp') {
-            setSharingWhatsApp(true);
-            try {
-                const result = await shareQuotationToWhatsApp(saved);
-                if (result.mode === 'cancelled') return;
-
-                if (result.mode === 'shared') {
-                    showToast(`Quotation PDF ready in WhatsApp (${result.filename})`, 'success');
-                    return;
-                }
-
-                const opened = openWhatsAppChatUrl(result.whatsappUrl);
-                if (opened) {
-                    showToast(
-                        `Downloaded ${result.filename} — attach it in the opened WhatsApp chat.`,
-                        'info'
-                    );
-                } else {
-                    showToast(
-                        `Downloaded ${result.filename}. Allow popups if WhatsApp did not open.`,
-                        'warning'
-                    );
-                }
-            } catch (error) {
-                showToast(extractQuotationError(error, 'Failed to share Quotation PDF'), 'error');
-            } finally {
-                setSharingWhatsApp(false);
-            }
+        if (action !== 'save') {
+            await dispatchQuotationExportAction(saved, action, showToast, setSharingWhatsApp);
         }
     };
 
@@ -212,135 +147,30 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
     const handleWhatsAppShare = () => executeQuoteAction('whatsapp');
     const handleSaveAction = () => executeQuoteAction('save');
 
-    const handleCustomerModalSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!draft.customer_name.trim()) {
-            showToast('Please enter Customer Name', 'warning');
-            return;
-        }
-        const actionToRun = pendingAction;
-        setCustomerModalOpen(false);
-        setPendingAction(null);
-        if (actionToRun) {
-            await executeQuoteAction(actionToRun, draft);
-        }
-    };
-
     return (
-        <div className={standaloneMobile ? 'space-y-3.5 pb-28' : 'space-y-4'}>
-            {/* Phone Compact Sub-Navigation */}
-            {standaloneMobile && (
-                <div className="flex items-center justify-between gap-1.5">
-                    <div className="inline-flex p-0.5 rounded-xl bg-slate-200/75 dark:bg-dark-card border border-slate-200/80 dark:border-dark-border gap-0.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('machines')}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
-                                mobileSection === 'machines'
-                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
-                                    : 'text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                            Machines
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('accessories')}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
-                                mobileSection === 'accessories'
-                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
-                                    : 'text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                            Access.
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setMobileSection('quote')}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all ${
-                                mobileSection === 'quote'
-                                    ? 'bg-white dark:bg-dark-bg text-slate-900 dark:text-white shadow-2xs'
-                                    : 'text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                            Quote ({draft.items.length})
-                        </button>
-                    </div>
-
-                    <div className="flex items-center gap-1 min-w-0">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setPendingAction(null);
-                                setCustomerModalOpen(true);
-                            }}
-                            className="h-8 px-2.5 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-[11px] font-bold text-slate-800 dark:text-white truncate max-w-[115px] shadow-2xs"
-                            title={draft.customer_name || 'Set party details'}
-                        >
-                            {draft.customer_name.trim() || '+ Party'}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onResetNew}
-                            title="Reset new quotation"
-                            aria-label="Reset quotation"
-                            className="w-8 h-8 rounded-xl bg-white dark:bg-dark-card border border-slate-200 dark:border-dark-border text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0"
-                        >
-                            <Icons.Refresh className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                </div>
-            )}
-
+        <div className="space-y-4">
             {/* Main Split Workspace: Sticky Picker Left + Quotation Document Sheet Right */}
-            <div
-                className={
-                    standaloneMobile
-                        ? 'space-y-4'
-                        : 'grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'
-                }
-            >
-                {standaloneMobile ? (
-                    mobileSection !== 'quote' && (
-                        <QuotationMobilePicker
-                            mode={mobileSection}
-                            machines={machines}
-                            accessories={accessories}
-                            selectedItems={draft.items}
-                            onAddFromCatalog={addFromCatalog}
-                            onAdjustItemQty={adjustCatalogQty}
-                            onAddCustomLine={type => {
-                                addCustomLine(type);
-                                setMobileSection('quote');
-                            }}
-                            onGoToCatalog={onGoToCatalog}
-                            onZoomImage={setZoomedImage}
-                        />
-                    )
-                ) : (
-                    <QuotationCatalogPicker
-                        pickerTab={pickerTab}
-                        setPickerTab={setPickerTab}
-                        pickerSearch={pickerSearch}
-                        setPickerSearch={setPickerSearch}
-                        machines={machines}
-                        accessories={accessories}
-                        selectedMachineCategories={selectedMachineCategories}
-                        selectedItems={draft.items}
-                        hasAnyCatalog={catalog.length > 0}
-                        onAddFromCatalog={addFromCatalog}
-                        onAddCustomLine={addCustomLine}
-                        onGoToCatalog={onGoToCatalog}
-                        onZoomImage={setZoomedImage}
-                    />
-                )}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <QuotationCatalogPicker
+                    pickerTab={pickerTab}
+                    setPickerTab={setPickerTab}
+                    pickerSearch={pickerSearch}
+                    setPickerSearch={setPickerSearch}
+                    machines={machines}
+                    accessories={accessories}
+                    selectedMachineCategories={selectedMachineCategories}
+                    selectedItems={draft.items}
+                    hasAnyCatalog={catalog.length > 0}
+                    onAddFromCatalog={addFromCatalog}
+                    onAddCustomLine={addCustomLine}
+                    onGoToCatalog={onGoToCatalog}
+                    onZoomImage={setZoomedImage}
+                />
 
                 {/* Right / Document Sheet */}
-                {(!standaloneMobile || mobileSection === 'quote') && (
-                    <div className={standaloneMobile ? 'space-y-4' : 'lg:col-span-7 space-y-4'}>
-                        {/* Customer & Document Info Card */}
-                        {!standaloneMobile && (
-                            <section className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 space-y-3 shadow-2xs">
+                <div className="lg:col-span-7 space-y-4">
+                    {/* Customer & Document Info Card */}
+                    <section className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 space-y-3 shadow-2xs">
                                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-dark-border">
                                     <div className="flex items-center gap-2">
                                         <Icons.Users className="w-4 h-4 text-primary dark:text-blue-400" />
@@ -465,10 +295,9 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                         />
                                     </div>
                                 </div>
-                            </section>
-                        )}
+                    </section>
 
-                        {/* Quote Line Items */}
+                    {/* Quote Line Items */}
                         <section className="bg-white dark:bg-dark-card rounded-2xl border border-slate-200 dark:border-dark-border p-4 space-y-3 shadow-2xs">
                             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-dark-border">
                                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -641,144 +470,8 @@ export const QuotationBuilderTab: React.FC<QuotationBuilderTabProps> = ({
                                 </button>
                             </div>
                         </section>
-                    </div>
-                )}
-            </div>
-
-            {/* Floating Glass Phone Bottom Action Dock */}
-            {standaloneMobile && draft.items.length > 0 && (
-                <div className="fixed safe-bottom-dock inset-x-3 max-w-md mx-auto z-40 rounded-2xl bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white border border-white/10 p-2 pl-3.5 shadow-2xl">
-                    <div className="flex items-center justify-between gap-2">
-                        <button
-                            type="button"
-                            onClick={() =>
-                                setMobileSection(prev => (prev === 'quote' ? 'machines' : 'quote'))
-                            }
-                            className="text-left min-w-0 flex-1"
-                        >
-                            <div className="text-[11px] font-semibold text-slate-300 truncate">
-                                {draft.items.length}{' '}
-                                {draft.items.length === 1 ? 'Item' : 'Items'} •{' '}
-                                {mobileSection === 'quote' ? 'Back to Machines' : 'Tap to Review'}
-                            </div>
-                            <div className="text-base sm:text-lg font-black tabular-nums tracking-tight text-white leading-tight">
-                                ₹{formatInr(totals.grand_total)}
-                            </div>
-                        </button>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                            <button
-                                type="button"
-                                disabled={saving}
-                                onClick={handleDownloadPdf}
-                                className="h-9 px-3 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1 active:scale-95 transition-all"
-                            >
-                                <Icons.Download className="w-3.5 h-3.5" />
-                                <span>PDF</span>
-                            </button>
-                            <button
-                                type="button"
-                                disabled={saving || sharingWhatsApp}
-                                onClick={handleWhatsAppShare}
-                                className="h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 active:scale-95 transition-all"
-                            >
-                                <Icons.Whatsapp className="w-3.5 h-3.5" />
-                                <span>{sharingWhatsApp ? '...' : 'WhatsApp'}</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
-            )}
-
-            {/* On-Demand Customer Details Modal for Phone */}
-            <Modal
-                isOpen={customerModalOpen}
-                onClose={() => {
-                    if (!saving) {
-                        setCustomerModalOpen(false);
-                        setPendingAction(null);
-                    }
-                }}
-                title={
-                    pendingAction
-                        ? 'Enter Customer Details to Continue'
-                        : 'Customer & Quotation Info'
-                }
-                size="sm"
-            >
-                <form onSubmit={handleCustomerModalSubmit}>
-                    <Modal.Body className="space-y-3">
-                        <div>
-                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                                Customer Name *
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                autoFocus
-                                value={draft.customer_name}
-                                onChange={e =>
-                                    setDraft(prev => ({ ...prev, customer_name: e.target.value }))
-                                }
-                                placeholder="Party / Farm / Mill name"
-                                className={inputCls}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                                WhatsApp Phone
-                            </label>
-                            <input
-                                type="tel"
-                                value={draft.customer_phone}
-                                onChange={e =>
-                                    setDraft(prev => ({ ...prev, customer_phone: e.target.value }))
-                                }
-                                placeholder="e.g., 9876543210"
-                                className={inputCls}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-                                City / Location
-                            </label>
-                            <input
-                                type="text"
-                                value={draft.customer_location}
-                                onChange={e =>
-                                    setDraft(prev => ({
-                                        ...prev,
-                                        customer_location: e.target.value,
-                                    }))
-                                }
-                                placeholder="e.g., Surat, GJ"
-                                className={inputCls}
-                            />
-                        </div>
-                    </Modal.Body>
-                    <Modal.Footer>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => {
-                                setCustomerModalOpen(false);
-                                setPendingAction(null);
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                        <Button type="submit" disabled={saving}>
-                            {pendingAction === 'whatsapp'
-                                ? 'Save & Send WhatsApp'
-                                : pendingAction === 'pdf'
-                                ? 'Save & Download PDF'
-                                : pendingAction === 'save'
-                                ? 'Save Quotation'
-                                : 'Done'}
-                        </Button>
-                    </Modal.Footer>
-                </form>
-            </Modal>
+            </div>
 
             {zoomedImage && (
                 <Modal

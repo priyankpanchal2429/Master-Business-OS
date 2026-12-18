@@ -28,6 +28,7 @@ export interface QuotationCatalogItem {
     model_number: string;
     description: string;
     image_url?: string;
+    gallery_images?: string[];
     motor_need?: string;
     capacity_cattle?: string;
     capacity_poultry?: string;
@@ -45,6 +46,7 @@ export interface QuotationCatalogInput {
     model_number: string;
     description: string;
     image_url: string;
+    gallery_images?: string[];
     motor_need: string;
     capacity_cattle: string;
     capacity_poultry: string;
@@ -62,6 +64,7 @@ export interface QuotationLineItem {
     model_number: string;
     description: string;
     image_url?: string;
+    gallery_images?: string[];
     motor_need?: string;
     capacity_cattle?: string;
     capacity_poultry?: string;
@@ -379,4 +382,24 @@ export function appendCatalogItemToLines(
     };
 
     return [...items, newLine];
+}
+
+export const MAX_CATALOG_GALLERY_IMAGES = 6;
+
+/**
+ * Returns the deduplicated ordered list of product photos (`image_url` followed by
+ * any `gallery_images`) for detail view galleries and photo carousels.
+ */
+export function getCatalogItemImages(
+    item: Pick<QuotationCatalogItem, 'image_url' | 'gallery_images'>
+): string[] {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const candidate of [item.image_url, ...(item.gallery_images || [])]) {
+        const clean = (candidate || '').trim();
+        if (!clean || seen.has(clean)) continue;
+        seen.add(clean);
+        list.push(clean);
+    }
+    return list;
 }

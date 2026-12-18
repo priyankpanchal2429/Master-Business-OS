@@ -22,6 +22,7 @@ import {
 import { QuotationBuilderTab } from './QuotationBuilderTab';
 import { QuotationHistoryTab } from './QuotationHistoryTab';
 import { QuotationCatalogTab } from './QuotationCatalogTab';
+import { ReQuoteMobileShell } from './mobile/ReQuoteMobileShell';
 
 interface BeforeInstallPromptEvent extends Event {
     prompt: () => Promise<void>;
@@ -276,7 +277,6 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
                     onResetNew={resetToNewQuote}
                     onGoToCatalog={() => setActiveTab('catalog')}
                     showToast={showToast}
-                    standaloneMobile={standaloneMobile}
                 />
             )}
             {activeTab === 'history' && (
@@ -304,75 +304,33 @@ export const QuotationPage: React.FC<QuotationPageProps> = ({ standaloneMobile =
 
     if (standaloneMobile) {
         return (
-            <div className="min-h-[100dvh] bg-slate-50 dark:bg-dark-bg text-slate-900 dark:text-dark-text pb-24 overflow-x-clip">
-                <header className="sticky top-0 z-30 bg-white/95 dark:bg-dark-card/95 backdrop-blur-md border-b border-slate-200/80 dark:border-dark-border px-3 sm:px-4 safe-pt-header-sm pb-2.5 shadow-2xs">
-                    <div className="flex items-center justify-between gap-1.5">
-                        <div className="min-w-0 flex items-center gap-2">
-                            <span className="text-sm font-black tracking-tight text-slate-900 dark:text-white truncate">
-                                RE Quote
-                            </span>
-                            <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-dark-bg text-[11px] font-mono font-bold text-slate-500 dark:text-dark-muted shrink-0">
-                                #{draft.quote_no}
-                            </span>
-                        </div>
-
-                        <div className="flex items-center gap-1 shrink-0">
-                            {(
-                                [
-                                    { id: 'builder', label: 'Build' },
-                                    { id: 'history', label: `Saved (${quotations.length})` },
-                                    { id: 'catalog', label: 'Catalog' },
-                                ] as const
-                            ).map(tab => {
-                                const active = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${
-                                            active
-                                                ? 'bg-primary/10 text-primary dark:bg-blue-500/15 dark:text-blue-400'
-                                                : 'text-slate-500 dark:text-dark-muted hover:text-slate-900 dark:hover:text-white'
-                                        }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                );
-                            })}
-
-                            {installPrompt && (
-                                <button
-                                    type="button"
-                                    onClick={handleInstallApp}
-                                    className="px-2 py-1 rounded-lg bg-primary text-white text-[11px] font-bold shadow-xs active:scale-95 transition-transform"
-                                >
-                                    Install
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const next = !isDarkMode;
-                                    applyThemePreference(next);
-                                    setIsDarkMode(next);
-                                }}
-                                className="w-7 h-7 rounded-lg text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-dark-hover flex items-center justify-center shrink-0"
-                                title={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                                aria-label={isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                            >
-                                {isDarkMode ? (
-                                    <Icons.Sun className="w-4 h-4" />
-                                ) : (
-                                    <Icons.Moon className="w-4 h-4" />
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="max-w-4xl mx-auto px-3 sm:px-4 pt-3">{content}</main>
-            </div>
+            <ReQuoteMobileShell
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                draft={draft}
+                setDraft={setDraft}
+                catalog={catalog}
+                loadingCatalog={loadingCatalog}
+                quotations={quotations}
+                loadingQuotes={loadingQuotes}
+                saving={saving}
+                isDarkMode={isDarkMode}
+                onToggleDarkMode={() => {
+                    const next = !isDarkMode;
+                    applyThemePreference(next);
+                    setIsDarkMode(next);
+                }}
+                showInstallButton={Boolean(installPrompt)}
+                onInstallApp={handleInstallApp}
+                onSave={handleSaveQuote}
+                onResetNew={resetToNewQuote}
+                onEditFromHistory={handleEditFromHistory}
+                onDuplicateFromHistory={handleDuplicateFromHistory}
+                onRefreshQuotes={loadQuotations}
+                onRefreshCatalog={loadCatalog}
+                onAddToQuoteFromCatalog={handleAddToQuoteFromCatalog}
+                showToast={showToast}
+            />
         );
     }
 

@@ -5,6 +5,7 @@ import {
     calculateQuotationTotals,
     DEFAULT_QUOTATION_NOTE,
     filterNonDuplicateDescription,
+    getCatalogItemImages,
     groupQuotationCatalogByCategory,
     isExternalImageUrl,
     isValidCatalogImageUrl,
@@ -15,6 +16,7 @@ import {
     splitCapacityMetric,
     splitMotorSpec,
 } from '../quotation.types';
+import { buildQuotationTextSummary } from '../quotationOutput';
 import {
     getOpaqueBoundingBox,
     replaceDarkBorderWithWhite,
@@ -272,5 +274,72 @@ describe('Quotation calculation and PDF helpers', () => {
         const twice = appendCatalogItemToLines(once, machine);
         expect(twice).toHaveLength(1);
         expect(twice[0].qty).toBe(2);
+    });
+
+    it('deduplicates primary and extra gallery images for product photo swiping', () => {
+        expect(
+            getCatalogItemImages({
+                image_url: ' https://cdn.example.com/main.jpg ',
+                gallery_images: [
+                    'https://cdn.example.com/main.jpg',
+                    'https://cdn.example.com/chamber.jpg',
+                    '  ',
+                    'https://cdn.example.com/blower.jpg',
+                ],
+            })
+        ).toEqual([
+            'https://cdn.example.com/main.jpg',
+            'https://cdn.example.com/chamber.jpg',
+            'https://cdn.example.com/blower.jpg',
+        ]);
+    });
+
+    it('formats clipboard summary text with dual GST breakdown', () => {
+        const summary = buildQuotationTextSummary({
+            quote_no: 'REQ-099',
+            date: '2026-12-18',
+            valid_until: '',
+            customer_name: 'Patel Agro Mill',
+            customer_phone: '9876543210',
+            customer_location: 'Surat',
+            items: [
+                {
+                    item_type: 'machine',
+                    machine_category: 'Grinder',
+                    name: 'Couple Grinder',
+                    model_number: 'RECG1416',
+                    description: '',
+                    qty: 2,
+                    unit_price: 75000,
+                    gst_rate: 5,
+                },
+                {
+                    item_type: 'accessory',
+                    machine_category: 'Universal',
+                    name: 'Cyclone',
+                    model_number: '',
+                    description: '',
+                    qty: 1,
+                    unit_price: 10000,
+                    gst_rate: 18,
+                },
+            ],
+            discount_amount: 0,
+            subtotal: 160000,
+            gst_5_total: 7500,
+            gst_18_total: 1800,
+            total_gst: 9300,
+            grand_total: 169300,
+            notes: '',
+            terms: '',
+            status: 'draft',
+        });
+
+        expect(summary).toContain('RE Quote #REQ-099');
+        expect(summary).toContain('Party: Patel Agro Mill · Surat');
+        expect(summary).toContain('RECG1416 · Couple Grinder × 2');
+        expect(summary).toContain('GST @ 5%:');
+        expect(summary).toContain('GST @ 18%:');
+        expect(summary).toContain('Grand Total:');
     });
 });

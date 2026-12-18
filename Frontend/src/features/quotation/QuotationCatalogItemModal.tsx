@@ -11,6 +11,7 @@ import { extractQuotationError } from './quotation.service';
 import {
     formatInr,
     GRINDER_NET_OPTIONS,
+    MAX_CATALOG_GALLERY_IMAGES,
     QUOTATION_CATEGORY_PRIORITY,
     QUOTATION_GST_RATES,
     type QuotationCatalogInput,
@@ -76,7 +77,9 @@ export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps>
     showToast,
 }) => {
     const [uploadingImage, setUploadingImage] = useState(false);
+    const [galleryUrlInput, setGalleryUrlInput] = useState('');
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const galleryFileInputRef = useRef<HTMLInputElement>(null);
 
     const categoryPresets = useMemo(() => {
         const seen = new Map<string, string>();
@@ -128,6 +131,63 @@ export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps>
         } finally {
             setUploadingImage(false);
         }
+    };
+
+    const galleryImages = form.gallery_images || [];
+
+    const handleGalleryFilesSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        const remaining = MAX_CATALOG_GALLERY_IMAGES - galleryImages.length;
+        if (remaining <= 0) {
+            showToast(`Up to ${MAX_CATALOG_GALLERY_IMAGES} extra photos allowed`, 'warning');
+            return;
+        }
+
+        setUploadingImage(true);
+        try {
+            const toProcess = files.slice(0, remaining);
+            const compressed = await Promise.all(
+                toProcess.map((file) => compressImageFileToDataUrl(file, 800, 0.88, 'transparent'))
+            );
+            setForm((prev) => ({
+                ...prev,
+                gallery_images: [...(prev.gallery_images || []), ...compressed].slice(
+                    0,
+                    MAX_CATALOG_GALLERY_IMAGES
+                ),
+            }));
+        } catch (error) {
+            showToast(extractQuotationError(error, 'Failed to process gallery image'), 'error');
+        } finally {
+            setUploadingImage(false);
+            if (galleryFileInputRef.current) galleryFileInputRef.current.value = '';
+        }
+    };
+
+    const handleAddGalleryUrl = () => {
+        const url = galleryUrlInput.trim();
+        if (!url) return;
+        if (galleryImages.length >= MAX_CATALOG_GALLERY_IMAGES) {
+            showToast(`Up to ${MAX_CATALOG_GALLERY_IMAGES} extra photos allowed`, 'warning');
+            return;
+        }
+        if (!/^https?:\/\//i.test(url)) {
+            showToast('Enter a valid http:// or https:// URL', 'warning');
+            return;
+        }
+        setForm((prev) => ({
+            ...prev,
+            gallery_images: [...(prev.gallery_images || []), url],
+        }));
+        setGalleryUrlInput('');
+    };
+
+    const handleRemoveGalleryImage = (index: number) => {
+        setForm((prev) => ({
+            ...prev,
+            gallery_images: (prev.gallery_images || []).filter((_, idx) => idx !== index),
+        }));
     };
 
     const isMachine = form.item_type === 'machine';
@@ -660,6 +720,81 @@ export const QuotationCatalogItemModal: React.FC<QuotationCatalogItemModalProps>
                                     className={COMPACT_INPUT_CLASS}
                                 />
                             )}
+
+                            {/* Extra Gallery Photos (swipeable in RE Quote mobile detail view) */}
+                            <div className="border-t border-slate-200/70 dark:border-dark-border pt-2.5 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                                        Extra Gallery Photos ({galleryImages.length}/{MAX_CATALOG_GALLERY_IMAGES})
+                                    </span>
+                                    {galleryImages.length < MAX_CATALOG_GALLERY_IMAGES && (
+                                        <button
+                                            type="button"
+                                            disabled={uploadingImage}
+                                            onClick={() => galleryFileInputRef.current?.click()}
+                                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-card px-2 py-1 text-[11px] font-semibold text-primary dark:text-blue-400 hover:border-primary transition-colors"
+                                        >
+                                            <Icons.Plus className="h-3 w-3" />
+                                            <span>Add Photos</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                <input
+                                    ref={galleryFileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    onChange={handleGalleryFilesSelect}
+                                    className="hidden"
+                                />
+
+                                {imageSourceMode === 'url' &&
+                                    galleryImages.length < MAX_CATALOG_GALLERY_IMAGES && (
+                                        <div className="flex gap-1.5">
+                                            <input
+                                                type="url"
+                                                value={galleryUrlInput}
+                                                onChange={(e) => setGalleryUrlInput(e.target.value)}
+                                                placeholder="https://example.com/angle-2.jpg"
+                                                className={COMPACT_INPUT_CLASS}
+                                            />
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={handleAddGalleryUrl}
+                                            >
+                                                Add
+                                            </Button>
+                                        </div>
+                                    )}
+
+                                {galleryImages.length > 0 && (
+                                    <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar">
+                                        {galleryImages.map((imgUrl, idx) => (
+                                            <div
+                                                key={`${idx}-${imgUrl.slice(0, 24)}`}
+                                                className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-bg"
+                                            >
+                                                <img
+                                                    src={imgUrl}
+                                                    alt={`Gallery ${idx + 2}`}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleRemoveGalleryImage(idx)}
+                                                    aria-label={`Remove gallery photo ${idx + 1}`}
+                                                    className="absolute top-0.5 right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-red-600"
+                                                >
+                                                    <Icons.X className="h-2.5 w-2.5" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         {isMachine && descriptionSection}
