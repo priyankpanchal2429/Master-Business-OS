@@ -26,7 +26,7 @@ let vapidInitializedKey: string | null = null;
  * Formats a concise native push notification payload for one or more newly created floor orders.
  */
 export function formatFloorOrderPushPayload(
-    orders: Array<Pick<IFloorOrder, 'item_name' | 'quantity' | 'vendor_name' | 'requested_by'>>,
+    orders: Array<Pick<IFloorOrder, 'item_name' | 'quantity' | 'requested_by'>>,
     unreadCount?: number
 ): PushNotificationPayload {
     const tag = `floor-order-alert-${Date.now()}`;
@@ -45,12 +45,11 @@ export function formatFloorOrderPushPayload(
     if (orders.length === 1) {
         const order = orders[0];
         const qty = Number(order.quantity) || 1;
-        const vendor = (order.vendor_name || '').trim() || 'Unassigned Vendor';
         const requester = (order.requested_by || '').trim();
         const requesterSuffix = requester ? ` · By ${requester}` : '';
         return {
             title: 'New Floor Order Placed',
-            body: `${order.item_name} (Qty ${qty}) · ${vendor}${requesterSuffix}`,
+            body: `${order.item_name} (Qty ${qty})${requesterSuffix}`,
             url,
             tag,
             unreadCount,
@@ -65,10 +64,12 @@ export function formatFloorOrderPushPayload(
         .join(', ');
     const extraCount = orders.length - 2;
     const summaryList = extraCount > 0 ? `${previewNames} +${extraCount} more` : previewNames;
+    const batchRequester = (orders.find(o => o.requested_by?.trim())?.requested_by || '').trim();
+    const batchRequesterSuffix = batchRequester ? ` · By ${batchRequester}` : '';
 
     return {
         title: `${orders.length} New Floor Orders Placed`,
-        body: `${summaryList} (Total Qty ${totalQty})`,
+        body: `${summaryList} (Total Qty ${totalQty})${batchRequesterSuffix}`,
         url,
         tag,
         unreadCount,

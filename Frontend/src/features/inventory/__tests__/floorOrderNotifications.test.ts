@@ -93,7 +93,7 @@ describe('seen / unread tracking', () => {
 });
 
 describe('formatFloorOrderAlertMessage', () => {
-    it('formats a single new floor order with quantity, vendor, and requester', () => {
+    it('formats a single new floor order with quantity and requester (no vendor)', () => {
         const message = formatFloorOrderAlertMessage([
             makeOrder({
                 item_name: 'Heavy Chuck 250mm',
@@ -104,10 +104,10 @@ describe('formatFloorOrderAlertMessage', () => {
         ]);
 
         expect(message.title).toBe('New Floor Order Placed');
-        expect(message.body).toBe('Heavy Chuck 250mm (Qty 2) · Mehta Tools by Ramesh');
+        expect(message.body).toBe('Heavy Chuck 250mm (Qty 2) · By Ramesh');
     });
 
-    it('falls back cleanly when vendor or requester is empty on single order', () => {
+    it('omits requester and vendor cleanly when blank on single order', () => {
         const message = formatFloorOrderAlertMessage([
             makeOrder({
                 item_name: 'Cutting Oil 5L',
@@ -118,7 +118,7 @@ describe('formatFloorOrderAlertMessage', () => {
         ]);
 
         expect(message.title).toBe('New Floor Order Placed');
-        expect(message.body).toBe('Cutting Oil 5L (Qty 3) · Unassigned Vendor');
+        expect(message.body).toBe('Cutting Oil 5L (Qty 3)');
     });
 
     it('summarizes multiple newly placed orders concisely', () => {
@@ -129,7 +129,7 @@ describe('formatFloorOrderAlertMessage', () => {
         ]);
 
         expect(message.title).toBe('3 New Floor Orders Placed');
-        expect(message.body).toBe('Bearing UCP 208, V-Belt B42 +1 more (Total Qty 12)');
+        expect(message.body).toBe('Bearing UCP 208, V-Belt B42 +1 more (Total Qty 12) · By floor-team');
     });
 
     it('returns safe default copy when given an empty list', () => {

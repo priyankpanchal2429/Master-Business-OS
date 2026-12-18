@@ -21,6 +21,10 @@ import {
     buildVendorWhatsAppUrl,
     normalizeIndianPhoneForWhatsApp
 } from '../purchaseOrderPdf';
+import {
+    extractActiveEmployeeNames,
+    resolveFallbackRequesterName
+} from '../floorOrderRequester';
 
 const makeOrder = (overrides: Partial<FloorOrder>): FloorOrder => ({
     _id: 'ord-1',
@@ -312,5 +316,19 @@ describe('floorOrder helpers & A4 PDF builder', () => {
         expect(batches[1].dateLabel).toBe('14 Dec 2026');
         expect(batches[1].receivedByLabel).toBe('Received by Priyank');
         expect(batches[1].orders.map(o => o._id)).toEqual(['b3', 'b1']);
+    });
+
+    it('extracts sorted unique active employee names and resolves requester fallbacks cleanly', () => {
+        const names = extractActiveEmployeeNames([
+            { first_name: 'Ramesh', last_name: 'Patel', status: 'ACTIVE' },
+            { first_name: 'ramesh', last_name: 'patel', status: 'ACTIVE' },
+            { first_name: 'Suresh', last_name: 'Kumar', status: 'RESIGNED' },
+            { name: 'Arjun', status: 'ACTIVE' },
+            { first_name: 'Deleted', last_name: 'User', status: 'ACTIVE', deleted_at: '2026-01-01' }
+        ]);
+        expect(names).toEqual(['Arjun', 'Ramesh Patel']);
+        expect(resolveFallbackRequesterName('  Mahesh ', 'admin@test.com')).toBe('Mahesh');
+        expect(resolveFallbackRequesterName('', 'admin@test.com')).toBe('admin@test.com');
+        expect(resolveFallbackRequesterName('', '')).toBe('Workshop Manager');
     });
 });

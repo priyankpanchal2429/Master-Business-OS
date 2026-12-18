@@ -229,11 +229,18 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                             <div className="text-xs sm:text-sm font-black tracking-tight text-slate-900 dark:text-dark-text truncate">
                                                 {modelLabel}
                                             </div>
-                                            {ord.notes && (
-                                                <div className="text-xs font-semibold text-amber-600 dark:text-amber-300 truncate mt-0.5">
-                                                    {ord.notes}
-                                                </div>
-                                            )}
+                                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                                                {ord.requested_by && (
+                                                    <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate">
+                                                        By {ord.requested_by}
+                                                    </span>
+                                                )}
+                                                {ord.notes && (
+                                                    <span className="text-xs font-semibold text-amber-600 dark:text-amber-300 truncate">
+                                                        {ord.notes}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {isEditing ? (

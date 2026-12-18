@@ -33,6 +33,13 @@ import { useProgressiveImageHydration } from './useProgressiveImageHydration';
 import { CartEntry, QuickOrderCartList } from './QuickOrderCartList';
 import { PendingFloorOrdersDrawer } from './PendingFloorOrdersDrawer';
 import { getVendors, type Vendor } from '../vendors/vendor.service';
+import { getEmployees } from '../employees/employee.service';
+import {
+    extractActiveEmployeeNames,
+    readSavedRequesterName,
+    resolveFallbackRequesterName,
+    writeSavedRequesterName
+} from './floorOrderRequester';
 import {
     BrowserNotificationSupportState,
     getBrowserNotificationPermission
@@ -112,6 +119,12 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     const [alertBannerDismissed, setAlertBannerDismissed] = useState(false);
     const [testingPush, setTestingPush] = useState(false);
     const iosNeedsHomeScreen = useMemo(() => isIosSafariNotInstalled(), []);
+    const [employeeNames, setEmployeeNames] = useState<string[]>([]);
+    const [savedRequesterName, setSavedRequesterName] = useState<string>(() => readSavedRequesterName());
+    const [draftRequesterName, setDraftRequesterName] = useState<string>(() => readSavedRequesterName());
+    const [isTypingCustomRequester, setIsTypingCustomRequester] = useState(false);
+    const [customRequesterInput, setCustomRequesterInput] = useState('');
+    const [showRequesterModal, setShowRequesterModal] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [showSendConfirm, setShowSendConfirm] = useState(false);
     const [pendingCartDelete, setPendingCartDelete] = useState<
@@ -232,6 +245,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         }
     }, []);
 
+    const loadEmployeeNames = useCallback(async () => {
+        try {
+            const list = await getEmployees();
+            setEmployeeNames(extractActiveEmployeeNames(list));
+        } catch {
+            // Non-blocking: falls back to custom requester input if offline
+        }
+    }, []);
+
     const loadCatalog = useCallback(async (throwOnError = false) => {
         setCatalogError(null);
         setLoadingCatalog(catalogCountRef.current === 0);
@@ -280,6 +302,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         loadCatalog();
         loadRecentPending();
         void loadVendors();
+        void loadEmployeeNames();
 
         const handleFocusOrVisible = () => {
             if (typeof document === 'undefined' || document.visibilityState === 'visible') {
@@ -304,7 +327,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             window.removeEventListener('focus', handleFocusOrVisible);
             document.removeEventListener('visibilitychange', handleFocusOrVisible);
         };
-    }, [loadCatalog, loadRecentPending, loadVendors]);
+    }, [loadCatalog, loadRecentPending, loadVendors, loadEmployeeNames]);
 
     useEffect(() => {
         if (embedded) return;
@@ -688,13 +711,66 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return () => clearTimeout(timer);
     }, [orderSuccessPopup]);
 
+    const syncDraftRequesterState = useCallback(
+        (currentName: string) => {
+            const trimmed = currentName.trim();
+            if (trimmed && employeeNames.some(n => n.toLowerCase() === trimmed.toLowerCase())) {
+                const matched = employeeNames.find(n => n.toLowerCase() === trimmed.toLowerCase()) || trimmed;
+                setDraftRequesterName(matched);
+                setIsTypingCustomRequester(false);
+                setCustomRequesterInput('');
+            } else if (trimmed) {
+                setDraftRequesterName('');
+                setIsTypingCustomRequester(true);
+                setCustomRequesterInput(trimmed);
+            } else if (employeeNames.length === 0) {
+                setDraftRequesterName('');
+                setIsTypingCustomRequester(true);
+                setCustomRequesterInput('');
+            } else {
+                setDraftRequesterName('');
+                setIsTypingCustomRequester(false);
+                setCustomRequesterInput('');
+            }
+        },
+        [employeeNames]
+    );
+
     const requestSubmitOrder = () => {
         if (cart.length === 0 || submitting) return;
+        syncDraftRequesterState(savedRequesterName);
         setShowSendConfirm(true);
+    };
+
+    const openRequesterSwitcher = () => {
+        syncDraftRequesterState(savedRequesterName);
+        setShowRequesterModal(true);
+    };
+
+    const activeResolvedRequester = useMemo(() => {
+        const chosen = isTypingCustomRequester
+            ? customRequesterInput.trim()
+            : draftRequesterName.trim();
+        return chosen;
+    }, [customRequesterInput, draftRequesterName, isTypingCustomRequester]);
+
+    const canConfirmRequester =
+        Boolean(activeResolvedRequester) ||
+        (employeeNames.length === 0 && !isTypingCustomRequester);
+
+    const handleSaveDeviceRequester = () => {
+        const resolved = resolveFallbackRequesterName(activeResolvedRequester, user?.email);
+        writeSavedRequesterName(resolved);
+        setSavedRequesterName(resolved);
+        setShowRequesterModal(false);
+        showToast(`Saved "${resolved}" for this phone`, 'success');
     };
 
     const handleSubmitOrder = async () => {
         if (cart.length === 0 || submitting) return;
+        const resolvedRequester = resolveFallbackRequesterName(activeResolvedRequester, user?.email);
+        writeSavedRequesterName(resolvedRequester);
+        setSavedRequesterName(resolvedRequester);
         setShowSendConfirm(false);
         setSubmitting(true);
         try {
@@ -703,7 +779,7 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                 ...rest,
                 vendor_name: normalizeVendorName(rest.vendor_name)
             }));
-            const created = await submitFloorOrderBatch(payload, user?.email || 'Workshop Manager');
+            const created = await submitFloorOrderBatch(payload, resolvedRequester);
             setCart([]);
             setCartOpen(false);
             setNoteTargetKey(null);
@@ -1469,16 +1545,167 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
             </div>
         ) : null;
 
+    const renderRequesterChipSelector = () => (
+        <div className="space-y-2 text-left">
+            <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Who is placing this order?
+                </span>
+                {activeResolvedRequester && (
+                    <span className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 truncate max-w-[140px]">
+                        {activeResolvedRequester}
+                    </span>
+                )}
+            </div>
+
+            {employeeNames.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto py-0.5">
+                    {employeeNames.map(name => {
+                        const selected =
+                            !isTypingCustomRequester &&
+                            draftRequesterName.trim().toLowerCase() === name.toLowerCase();
+                        return (
+                            <button
+                                key={name}
+                                type="button"
+                                onClick={() => {
+                                    setIsTypingCustomRequester(false);
+                                    setDraftRequesterName(name);
+                                }}
+                                className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                                    selected
+                                        ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
+                                        : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-dark-hover'
+                                }`}
+                            >
+                                {name}
+                            </button>
+                        );
+                    })}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setIsTypingCustomRequester(true);
+                            setDraftRequesterName('');
+                        }}
+                        className={`px-2.5 py-1.5 rounded-full text-xs font-bold border transition-all active:scale-95 ${
+                            isTypingCustomRequester
+                                ? 'bg-blue-600 border-blue-600 text-white shadow-xs'
+                                : 'bg-slate-50 dark:bg-dark-bg border-slate-200 dark:border-dark-border text-slate-600 dark:text-slate-300'
+                        }`}
+                    >
+                        Other…
+                    </button>
+                </div>
+            )}
+
+            {(isTypingCustomRequester || employeeNames.length === 0) && (
+                <input
+                    type="text"
+                    autoFocus
+                    value={customRequesterInput}
+                    onChange={e => setCustomRequesterInput(e.target.value)}
+                    placeholder="Enter worker name (e.g. Ramesh)"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 dark:bg-dark-bg border border-slate-200 dark:border-dark-border text-sm font-semibold text-slate-900 dark:text-dark-text placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500"
+                />
+            )}
+        </div>
+    );
+
     const renderOrderConfirmDialogs = () => (
         <>
-            <ConfirmDialog
-                isOpen={showSendConfirm}
-                title="Confirm Order Submission"
-                message={`Send ${cart.length} ${cart.length === 1 ? 'item' : 'items'} (Total Qty ${totalCartQty}) to Office Inventory?`}
-                confirmLabel="Confirm & Send"
-                onConfirm={handleSubmitOrder}
-                onCancel={() => setShowSendConfirm(false)}
-            />
+            {showSendConfirm && (
+                <div
+                    onClick={() => setShowSendConfirm(false)}
+                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="floor-order-confirm-title"
+                        onClick={e => e.stopPropagation()}
+                        className="w-full max-w-sm bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
+                    >
+                        <div className="space-y-1">
+                            <h3
+                                id="floor-order-confirm-title"
+                                className="text-base font-black text-slate-900 dark:text-dark-text"
+                            >
+                                Send Floor Order?
+                            </h3>
+                            <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted">
+                                {cart.length} {cart.length === 1 ? 'item' : 'items'} (Total Qty{' '}
+                                {totalCartQty}) to Office Inventory
+                            </p>
+                        </div>
+
+                        {renderRequesterChipSelector()}
+
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setShowSendConfirm(false)}
+                                className="h-11 rounded-2xl border border-slate-200 dark:border-dark-border bg-white dark:bg-dark-bg text-slate-700 dark:text-slate-200 font-bold text-sm hover:bg-slate-50 dark:hover:bg-dark-hover transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!canConfirmRequester || submitting}
+                                onClick={() => void handleSubmitOrder()}
+                                className="h-11 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white font-extrabold text-sm shadow-sm active:scale-95 transition-all truncate"
+                            >
+                                {activeResolvedRequester
+                                    ? `Send as ${activeResolvedRequester.split(' ')[0]}`
+                                    : 'Select Name'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {showRequesterModal && (
+                <div
+                    onClick={() => setShowRequesterModal(false)}
+                    className="fixed inset-0 z-[120] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4"
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        onClick={e => e.stopPropagation()}
+                        className="w-full max-w-sm bg-white dark:bg-dark-card rounded-3xl border border-slate-200 dark:border-dark-border p-5 shadow-2xl space-y-4 animate-scale-in"
+                    >
+                        <div className="space-y-1">
+                            <h3 className="text-base font-black text-slate-900 dark:text-dark-text">
+                                Who is using this phone?
+                            </h3>
+                            <p className="text-xs font-medium text-slate-500 dark:text-dark-muted">
+                                Selected name is remembered on future orders from this device.
+                            </p>
+                        </div>
+
+                        {renderRequesterChipSelector()}
+
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setShowRequesterModal(false)}
+                                className="h-10 rounded-2xl border border-slate-200 dark:border-dark-border text-slate-700 dark:text-slate-200 font-bold text-xs"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!activeResolvedRequester}
+                                onClick={handleSaveDeviceRequester}
+                                className="h-10 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white font-extrabold text-xs"
+                            >
+                                Save Name
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <ConfirmDialog
                 isOpen={Boolean(pendingCartDelete)}
                 title={
@@ -1637,9 +1864,18 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             <h1 className="text-sm font-extrabold tracking-tight truncate">
                                 Floor Quick Order
                             </h1>
-                            <p className="text-[11px] font-medium text-slate-500 dark:text-dark-muted truncate">
-                                Rajesh Engineering
-                            </p>
+                            <button
+                                type="button"
+                                onClick={openRequesterSwitcher}
+                                className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline truncate max-w-full"
+                                title="Switch who is placing orders on this device"
+                            >
+                                <Icons.Users className="w-3 h-3 shrink-0" />
+                                <span className="truncate">
+                                    {savedRequesterName ? `By ${savedRequesterName}` : 'Select your name'}
+                                </span>
+                                <Icons.ChevronDown className="w-3 h-3 shrink-0 opacity-75" />
+                            </button>
                         </div>
                     </div>
 

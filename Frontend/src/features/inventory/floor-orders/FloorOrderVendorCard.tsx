@@ -346,6 +346,7 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                                             {isCompleted && order.completed_at
                                                 ? `Arrived ${formatFloorOrderTimestamp(order.completed_at)}`
                                                 : formatFloorOrderTimestamp(order.createdAt)}
+                                            {order.requested_by ? ` · By ${order.requested_by}` : ''}
                                         </span>
                                     </div>
                                 </TableCell>

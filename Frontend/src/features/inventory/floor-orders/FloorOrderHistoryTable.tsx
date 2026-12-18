@@ -84,6 +84,7 @@ const renderItemSpecCell = (order: FloorOrder) => {
             <span className="truncate text-body-medium text-text-primary">{order.item_name}</span>
             <span className="truncate text-caption-1-regular text-text-secondary">
                 {spec !== '-' ? spec : 'Standard item'}
+                {order.requested_by ? ` · By ${order.requested_by}` : ''}
             </span>
         </div>
     );
