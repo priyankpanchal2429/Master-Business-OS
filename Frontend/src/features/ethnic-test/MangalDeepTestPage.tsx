@@ -879,7 +879,7 @@ export const MangalDeepTestPage: React.FC = () => {
             {/* Mobile Floating Pill Bottom Nav */}
             <nav
                 aria-label="Mobile Navigation"
-                className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-4 right-4 z-30 h-[60px] rounded-full border shadow-lg px-2 flex items-center justify-around backdrop-blur-md"
+                className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-max z-30 h-[50px] rounded-full border shadow-lg px-1.5 flex items-center gap-1.5 backdrop-blur-md"
                 style={{
                     backgroundColor: 'var(--md-surface)',
                     borderColor: 'var(--md-border)',
@@ -890,13 +890,13 @@ export const MangalDeepTestPage: React.FC = () => {
                     onClick={() => setView('home')}
                     aria-pressed={view === 'home'}
                     aria-label="Home"
-                    className="w-12 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-11 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors"
                     style={{
                         backgroundColor: view === 'home' ? 'var(--md-crimson)' : 'transparent',
                         color: view === 'home' ? 'var(--md-on-crimson)' : 'var(--md-muted)',
                     }}
                 >
-                    <Home size={20} strokeWidth={2.1} aria-hidden="true" />
+                    <Home size={18} strokeWidth={2.1} aria-hidden="true" />
                 </button>
 
                 <button
@@ -904,13 +904,13 @@ export const MangalDeepTestPage: React.FC = () => {
                     onClick={() => setView('catalog')}
                     aria-pressed={view === 'catalog'}
                     aria-label="Categories & Catalog"
-                    className="w-12 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-11 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors"
                     style={{
                         backgroundColor: view === 'catalog' ? 'var(--md-crimson)' : 'transparent',
                         color: view === 'catalog' ? 'var(--md-on-crimson)' : 'var(--md-muted)',
                     }}
                 >
-                    <LayoutGrid size={20} strokeWidth={2.1} aria-hidden="true" />
+                    <LayoutGrid size={18} strokeWidth={2.1} aria-hidden="true" />
                 </button>
 
                 <button
@@ -918,13 +918,13 @@ export const MangalDeepTestPage: React.FC = () => {
                     onClick={() => setView('saved')}
                     aria-pressed={view === 'saved'}
                     aria-label={`Saved shortlist (${wishedCount})`}
-                    className="w-12 h-11 rounded-full flex items-center justify-center cursor-pointer transition-colors"
+                    className="w-11 h-9 rounded-full flex items-center justify-center cursor-pointer transition-colors"
                     style={{
                         backgroundColor: view === 'saved' ? 'var(--md-crimson)' : 'transparent',
                         color: view === 'saved' ? 'var(--md-on-crimson)' : 'var(--md-muted)',
                     }}
                 >
-                    <Heart size={20} strokeWidth={2.1} aria-hidden="true" />
+                    <Heart size={18} strokeWidth={2.1} aria-hidden="true" />
                 </button>
 
                 <a
@@ -932,10 +932,10 @@ export const MangalDeepTestPage: React.FC = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="For More Details on WhatsApp"
-                    className="w-12 h-11 rounded-full flex items-center justify-center"
+                    className="w-11 h-9 rounded-full flex items-center justify-center"
                     style={{ color: 'var(--md-crimson-text)' }}
                 >
-                    <MessageCircle size={20} strokeWidth={2.1} aria-hidden="true" />
+                    <MessageCircle size={18} strokeWidth={2.1} aria-hidden="true" />
                 </a>
             </nav>
 
