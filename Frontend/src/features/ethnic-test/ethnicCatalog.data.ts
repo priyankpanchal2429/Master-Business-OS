@@ -7,7 +7,7 @@ import type {
 
 export const BOUTIQUE_CONFIG = {
     brandName: 'Mangal Deep',
-    tagline: 'Ethnic Boutique',
+    tagline: 'by Ankit Patel',
     curatorName: 'Ankit Patel',
     whatsappDigits: '918155899991',
 } as const;
