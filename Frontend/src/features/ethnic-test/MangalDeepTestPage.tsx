@@ -879,7 +879,7 @@ export const MangalDeepTestPage: React.FC = () => {
             {/* Mobile Floating Pill Bottom Nav */}
             <nav
                 aria-label="Mobile Navigation"
-                className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-max z-30 h-[50px] rounded-full border shadow-lg px-1.5 flex items-center gap-1.5 backdrop-blur-md"
+                className="md:hidden fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[248px] z-30 h-[50px] rounded-full border shadow-lg px-2 flex items-center justify-between backdrop-blur-md"
                 style={{
                     backgroundColor: 'var(--md-surface)',
                     borderColor: 'var(--md-border)',
