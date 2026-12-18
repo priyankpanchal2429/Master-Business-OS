@@ -90,11 +90,25 @@ export const filterAndSortEthnicProducts = ({
     return filtered;
 };
 
+const DEFAULT_PUBLIC_ORIGIN = 'https://master-business-os.vercel.app';
+
+/** Builds a direct deep-link URL that opens the exact product page on /pwa-test. */
+export const buildProductPageUrl = (productId: string, origin?: string): string => {
+    const resolvedOrigin =
+        origin ||
+        (typeof window !== 'undefined' && window.location?.origin
+            ? window.location.origin
+            : DEFAULT_PUBLIC_ORIGIN);
+    return `${resolvedOrigin}/pwa-test?product=${encodeURIComponent(productId)}`;
+};
+
 /** Encodes a clean direct WhatsApp inquiry message for a single garment to Ankit Patel. */
 export const buildSingleProductWhatsAppUrl = (
     product: EthnicProduct,
-    selectedSize: string
+    selectedSize: string,
+    origin?: string
 ): string => {
+    const productLink = buildProductPageUrl(product.id, origin);
     const lines = [
         `Hello ${BOUTIQUE_CONFIG.curatorName} ji (${BOUTIQUE_CONFIG.brandName}), I am interested in:`,
         `• Product: ${product.name} (${product.id})`,
@@ -102,6 +116,7 @@ export const buildSingleProductWhatsAppUrl = (
         `• Color: ${product.color}`,
         `• Size / Fit: ${selectedSize}`,
         `• Shown Price: ${formatInr(product.price)}`,
+        `• Link: ${productLink}`,
         'Please share availability & more details.',
     ];
     return `https://wa.me/${BOUTIQUE_CONFIG.whatsappDigits}?text=${encodeURIComponent(
@@ -110,7 +125,7 @@ export const buildSingleProductWhatsAppUrl = (
 };
 
 /** Encodes all customer-shortlisted outfits into one grouped WhatsApp inquiry to Ankit Patel. */
-export const buildShortlistWhatsAppUrl = (items: EthnicProduct[]): string => {
+export const buildShortlistWhatsAppUrl = (items: EthnicProduct[], origin?: string): string => {
     if (items.length === 0) {
         const fallback = `Hello ${BOUTIQUE_CONFIG.curatorName} ji (${BOUTIQUE_CONFIG.brandName}), I would like to inquire about your traditional collection.`;
         return `https://wa.me/${BOUTIQUE_CONFIG.whatsappDigits}?text=${encodeURIComponent(fallback)}`;
@@ -120,7 +135,7 @@ export const buildShortlistWhatsAppUrl = (items: EthnicProduct[]): string => {
         `Hello ${BOUTIQUE_CONFIG.curatorName} ji (${BOUTIQUE_CONFIG.brandName}), please share availability & details for my shortlisted items:`,
         ...items.map(
             (item, idx) =>
-                `${idx + 1}. ${item.name} (${item.id}) — ${item.color} — ${formatInr(item.price)}`
+                `${idx + 1}. ${item.name} (${item.id}) — ${item.color} — ${formatInr(item.price)}\n${buildProductPageUrl(item.id, origin)}`
         ),
     ];
     return `https://wa.me/${BOUTIQUE_CONFIG.whatsappDigits}?text=${encodeURIComponent(
