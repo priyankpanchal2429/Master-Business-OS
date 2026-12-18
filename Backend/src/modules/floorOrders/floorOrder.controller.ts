@@ -42,7 +42,8 @@ export const listFloorOrders = async (req: Request, res: Response): Promise<void
 export const createFloorOrderBatch = async (req: Request, res: Response): Promise<void> => {
     try {
         const items = Array.isArray(req.body?.items) ? req.body.items : req.body ? [req.body] : [];
-        const requestedBy = req.body?.requested_by || req.user?.email || 'Workshop Manager';
+        const rawRequester = typeof req.body?.requested_by === 'string' ? req.body.requested_by.trim() : '';
+        const requestedBy = rawRequester && !rawRequester.includes('@') ? rawRequester : 'Unknown';
         const excludeEndpoint =
             typeof req.headers['x-push-endpoint'] === 'string'
                 ? req.headers['x-push-endpoint'].trim()

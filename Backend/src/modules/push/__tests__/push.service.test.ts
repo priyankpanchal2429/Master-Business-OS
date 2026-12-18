@@ -46,6 +46,18 @@ describe('Push Notification Payload Formatting & Route Guard', () => {
         expect(payload.body).toBe('UCP 207, V-Belt B42 +1 more (Total Qty 11) · By Ramesh');
     });
 
+    it('formats blank or company-email requester as Unknown on single push order', () => {
+        const payload = formatFloorOrderPushPayload([
+            {
+                item_name: 'Cutting Oil 5L',
+                quantity: 2,
+                requested_by: 'company@rajesh.in',
+            },
+        ]);
+
+        expect(payload.body).toBe('Cutting Oil 5L (Qty 2) · By Unknown');
+    });
+
     it('protects push subscription endpoints with auth middleware', async () => {
         const res = await request(app).get('/api/push/vapid-public-key');
         expect(res.status).toBe(401);

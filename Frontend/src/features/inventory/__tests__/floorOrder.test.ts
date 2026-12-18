@@ -23,7 +23,8 @@ import {
 } from '../purchaseOrderPdf';
 import {
     extractActiveEmployeeNames,
-    resolveFallbackRequesterName
+    resolveFallbackRequesterName,
+    sanitizeRequesterLabel
 } from '../floorOrderRequester';
 
 const makeOrder = (overrides: Partial<FloorOrder>): FloorOrder => ({
@@ -327,8 +328,9 @@ describe('floorOrder helpers & A4 PDF builder', () => {
             { first_name: 'Deleted', last_name: 'User', status: 'ACTIVE', deleted_at: '2026-01-01' }
         ]);
         expect(names).toEqual(['Arjun', 'Ramesh Patel']);
-        expect(resolveFallbackRequesterName('  Mahesh ', 'admin@test.com')).toBe('Mahesh');
-        expect(resolveFallbackRequesterName('', 'admin@test.com')).toBe('admin@test.com');
-        expect(resolveFallbackRequesterName('', '')).toBe('Workshop Manager');
+        expect(resolveFallbackRequesterName('  Mahesh ')).toBe('Mahesh');
+        expect(resolveFallbackRequesterName('admin@test.com')).toBe('Unknown');
+        expect(resolveFallbackRequesterName('')).toBe('Unknown');
+        expect(sanitizeRequesterLabel('priyank@company.in')).toBe('Unknown');
     });
 });

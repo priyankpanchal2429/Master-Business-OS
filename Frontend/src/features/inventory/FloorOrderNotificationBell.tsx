@@ -15,6 +15,7 @@ import {
     runTestPushWithAutoRecovery,
     syncPushSubscriptionIfGranted
 } from './pushNotifications.service';
+import { sanitizeRequesterLabel } from './floorOrderRequester';
 
 function formatRelativeOrderTime(dateInput?: string): string {
     if (!dateInput) return '';
@@ -292,8 +293,7 @@ export const FloorOrderNotificationBell: React.FC = () => {
                                                 </p>
                                             </div>
                                             <p className="text-[11px] text-slate-500 dark:text-dark-muted truncate mt-0.5">
-                                                {vendor}
-                                                {order.requested_by ? ` · By ${order.requested_by}` : ''}
+                                                {vendor} · By {sanitizeRequesterLabel(order.requested_by)}
                                             </p>
                                         </div>
                                         <div className="shrink-0 text-right">

@@ -46,6 +46,7 @@ import {
     type VendorOrderGroup,
 } from '../floorOrder.service';
 import { FloorOrderStatusChip } from './FloorOrderStatusChip';
+import { sanitizeRequesterLabel } from '../floorOrderRequester';
 
 const COMPACT_MENU_POPOVER_CLASS = 'rounded-xl p-1.5';
 const COMPACT_MENU_ITEM_CLASS = 'rounded-lg px-2 py-1.5 text-caption-1-medium';
@@ -346,7 +347,7 @@ export const FloorOrderVendorCard: React.FC<FloorOrderVendorCardProps> = ({
                                             {isCompleted && order.completed_at
                                                 ? `Arrived ${formatFloorOrderTimestamp(order.completed_at)}`
                                                 : formatFloorOrderTimestamp(order.createdAt)}
-                                            {order.requested_by ? ` · By ${order.requested_by}` : ''}
+                                            {` · By ${sanitizeRequesterLabel(order.requested_by)}`}
                                         </span>
                                     </div>
                                 </TableCell>

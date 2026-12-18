@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Icons } from '../../components/Icons';
-import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useToast } from '../../components/ui/Toast';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
@@ -38,6 +37,7 @@ import {
     extractActiveEmployeeNames,
     readSavedRequesterName,
     resolveFallbackRequesterName,
+    sanitizeRequesterLabel,
     writeSavedRequesterName
 } from './floorOrderRequester';
 import {
@@ -81,7 +81,6 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
     catalogRevision = 0,
     onSubmitted
 }) => {
-    const { user } = useAuth();
     const { showToast } = useToast();
     const [isDarkMode, setIsDarkMode] = useState(getInitialDarkMode);
 
@@ -754,12 +753,9 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
         return chosen;
     }, [customRequesterInput, draftRequesterName, isTypingCustomRequester]);
 
-    const canConfirmRequester =
-        Boolean(activeResolvedRequester) ||
-        (employeeNames.length === 0 && !isTypingCustomRequester);
-
     const handleSaveDeviceRequester = () => {
-        const resolved = resolveFallbackRequesterName(activeResolvedRequester, user?.email);
+        const resolved = sanitizeRequesterLabel(activeResolvedRequester);
+        if (resolved === 'Unknown') return;
         writeSavedRequesterName(resolved);
         setSavedRequesterName(resolved);
         setShowRequesterModal(false);
@@ -768,9 +764,13 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
 
     const handleSubmitOrder = async () => {
         if (cart.length === 0 || submitting) return;
-        const resolvedRequester = resolveFallbackRequesterName(activeResolvedRequester, user?.email);
-        writeSavedRequesterName(resolvedRequester);
-        setSavedRequesterName(resolvedRequester);
+        const resolvedRequester = savedRequesterName
+            ? sanitizeRequesterLabel(savedRequesterName)
+            : resolveFallbackRequesterName(activeResolvedRequester);
+        if (resolvedRequester !== 'Unknown') {
+            writeSavedRequesterName(resolvedRequester);
+            setSavedRequesterName(resolvedRequester);
+        }
         setShowSendConfirm(false);
         setSubmitting(true);
         try {
@@ -1631,15 +1631,16 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                                 id="floor-order-confirm-title"
                                 className="text-base font-black text-slate-900 dark:text-dark-text"
                             >
-                                Send Floor Order?
+                                {savedRequesterName ? 'Confirm Order Submission' : 'Send Floor Order?'}
                             </h3>
                             <p className="text-xs font-semibold text-slate-500 dark:text-dark-muted">
                                 {cart.length} {cart.length === 1 ? 'item' : 'items'} (Total Qty{' '}
                                 {totalCartQty}) to Office Inventory
+                                {savedRequesterName ? ` · By ${savedRequesterName}` : ''}
                             </p>
                         </div>
 
-                        {renderRequesterChipSelector()}
+                        {!savedRequesterName && renderRequesterChipSelector()}
 
                         <div className="grid grid-cols-2 gap-2.5 pt-1">
                             <button
@@ -1651,13 +1652,15 @@ export const QuickOrderMobile: React.FC<QuickOrderMobileProps> = ({
                             </button>
                             <button
                                 type="button"
-                                disabled={!canConfirmRequester || submitting}
+                                disabled={submitting}
                                 onClick={() => void handleSubmitOrder()}
                                 className="h-11 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-45 text-white font-extrabold text-sm shadow-sm active:scale-95 transition-all truncate"
                             >
-                                {activeResolvedRequester
-                                    ? `Send as ${activeResolvedRequester.split(' ')[0]}`
-                                    : 'Select Name'}
+                                {savedRequesterName
+                                    ? 'Confirm & Send'
+                                    : activeResolvedRequester
+                                      ? `Send as ${activeResolvedRequester.split(' ')[0]}`
+                                      : 'Send as Unknown'}
                             </button>
                         </div>
                     </div>

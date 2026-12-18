@@ -6,6 +6,7 @@ import {
     broadcastFloorOrdersChanged,
     getFloorOrders
 } from './floorOrder.service';
+import { sanitizeRequesterLabel } from './floorOrderRequester';
 import { syncAppBadgeCount } from './pushNotifications.service';
 
 export interface FloorOrderAlertMessage {
@@ -144,11 +145,10 @@ export function formatFloorOrderAlertMessage(newOrders: FloorOrder[]): FloorOrde
     if (newOrders.length === 1) {
         const order = newOrders[0];
         const qty = Number(order.quantity) || 1;
-        const requester = (order.requested_by || '').trim();
-        const requesterSuffix = requester ? ` · By ${requester}` : '';
+        const requester = sanitizeRequesterLabel(order.requested_by);
         return {
             title: 'New Floor Order Placed',
-            body: `${order.item_name} (Qty ${qty})${requesterSuffix}`
+            body: `${order.item_name} (Qty ${qty}) · By ${requester}`
         };
     }
 
@@ -160,12 +160,13 @@ export function formatFloorOrderAlertMessage(newOrders: FloorOrder[]): FloorOrde
         .join(', ');
     const extraCount = newOrders.length - 2;
     const summaryList = extraCount > 0 ? `${previewNames} +${extraCount} more` : previewNames;
-    const batchRequester = (newOrders.find(o => o.requested_by?.trim())?.requested_by || '').trim();
-    const batchRequesterSuffix = batchRequester ? ` · By ${batchRequester}` : '';
+    const batchRequester = sanitizeRequesterLabel(
+        newOrders.find(order => sanitizeRequesterLabel(order.requested_by) !== 'Unknown')?.requested_by
+    );
 
     return {
         title: `${newOrders.length} New Floor Orders Placed`,
-        body: `${summaryList} (Total Qty ${totalQty})${batchRequesterSuffix}`
+        body: `${summaryList} (Total Qty ${totalQty}) · By ${batchRequester}`
     };
 }
 

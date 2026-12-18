@@ -241,7 +241,7 @@ export class FloorOrderService {
 
     static async createBatch(
         items: FloorOrderInput[],
-        requestedBy = 'Workshop Manager',
+        requestedBy = 'Unknown',
         excludeEndpoint?: string
     ): Promise<IFloorOrder[]> {
         if (!Array.isArray(items) || items.length === 0) {
@@ -309,7 +309,10 @@ export class FloorOrderService {
                 quantity: Math.round(quantity),
                 notes: (item.notes || '').trim(),
                 status: 'PENDING' as FloorOrderStatus,
-                requested_by: (requestedBy || 'Workshop Manager').trim()
+                requested_by:
+                    requestedBy && !requestedBy.includes('@') && requestedBy.trim()
+                        ? requestedBy.trim()
+                        : 'Unknown'
             };
         });
 

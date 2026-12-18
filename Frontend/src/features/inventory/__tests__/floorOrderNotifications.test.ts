@@ -107,18 +107,18 @@ describe('formatFloorOrderAlertMessage', () => {
         expect(message.body).toBe('Heavy Chuck 250mm (Qty 2) · By Ramesh');
     });
 
-    it('omits requester and vendor cleanly when blank on single order', () => {
+    it('falls back to Unknown when requester is empty or company email on single order', () => {
         const message = formatFloorOrderAlertMessage([
             makeOrder({
                 item_name: 'Cutting Oil 5L',
                 quantity: 3,
                 vendor_name: '',
-                requested_by: ''
+                requested_by: 'company@rajesh.in'
             })
         ]);
 
         expect(message.title).toBe('New Floor Order Placed');
-        expect(message.body).toBe('Cutting Oil 5L (Qty 3)');
+        expect(message.body).toBe('Cutting Oil 5L (Qty 3) · By Unknown');
     });
 
     it('summarizes multiple newly placed orders concisely', () => {

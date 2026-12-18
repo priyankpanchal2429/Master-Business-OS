@@ -11,6 +11,7 @@ import {
     formatModelAndSize,
     updateFloorOrder
 } from './floorOrder.service';
+import { sanitizeRequesterLabel } from './floorOrderRequester';
 
 interface PendingFloorOrdersDrawerProps {
     totalPendingCount: number;
@@ -230,11 +231,9 @@ export const PendingFloorOrdersDrawer: React.FC<PendingFloorOrdersDrawerProps> =
                                                 {modelLabel}
                                             </div>
                                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                                                {ord.requested_by && (
-                                                    <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate">
-                                                        By {ord.requested_by}
-                                                    </span>
-                                                )}
+                                                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 truncate">
+                                                    By {sanitizeRequesterLabel(ord.requested_by)}
+                                                </span>
                                                 {ord.notes && (
                                                     <span className="text-xs font-semibold text-amber-600 dark:text-amber-300 truncate">
                                                         {ord.notes}

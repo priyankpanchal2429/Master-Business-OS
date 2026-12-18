@@ -27,6 +27,7 @@ import {
     type FloorOrder,
 } from '../floorOrder.service';
 import { FloorOrderStatusChip } from './FloorOrderStatusChip';
+import { sanitizeRequesterLabel } from '../floorOrderRequester';
 
 interface FloorOrderDetailDrawerProps {
     order: FloorOrder | null;
@@ -102,7 +103,7 @@ export const FloorOrderDetailDrawer: React.FC<FloorOrderDetailDrawerProps> = ({
               {
                   label: 'Requested from Floor',
                   timestamp: formatFloorOrderTimestamp(order.createdAt),
-                  actor: order.requested_by || 'Workshop Manager',
+                  actor: sanitizeRequesterLabel(order.requested_by),
                   reached: true,
                   dotColor: 'yellow',
               },

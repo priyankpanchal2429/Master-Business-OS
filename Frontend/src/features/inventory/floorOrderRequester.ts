@@ -41,10 +41,26 @@ export function extractActiveEmployeeNames(rawList: unknown): string[] {
     return Array.from(deduped.values()).sort((a, b) => a.localeCompare(b));
 }
 
+/**
+ * Replaces blank strings or email addresses with `'Unknown'` so company login emails
+ * never leak onto floor order cards or lock-screen notifications.
+ */
+export function sanitizeRequesterLabel(value?: string | null): string {
+    const cleaned = (value || '').trim().replace(/\s+/g, ' ');
+    if (!cleaned || cleaned.includes('@')) {
+        return 'Unknown';
+    }
+    return cleaned;
+}
+
 export function readSavedRequesterName(): string {
     if (typeof window === 'undefined') return '';
     try {
-        return (window.localStorage.getItem(FLOOR_ORDER_REQUESTER_STORAGE_KEY) || '').trim();
+        const raw = (window.localStorage.getItem(FLOOR_ORDER_REQUESTER_STORAGE_KEY) || '').trim();
+        if (!raw || raw.includes('@') || raw.toLowerCase() === 'unknown') {
+            return '';
+        }
+        return raw;
     } catch {
         return '';
     }
@@ -54,7 +70,7 @@ export function writeSavedRequesterName(name: string): void {
     if (typeof window === 'undefined') return;
     const cleaned = name.trim().replace(/\s+/g, ' ');
     try {
-        if (cleaned) {
+        if (cleaned && !cleaned.includes('@') && cleaned.toLowerCase() !== 'unknown') {
             window.localStorage.setItem(FLOOR_ORDER_REQUESTER_STORAGE_KEY, cleaned);
         } else {
             window.localStorage.removeItem(FLOOR_ORDER_REQUESTER_STORAGE_KEY);
@@ -64,10 +80,6 @@ export function writeSavedRequesterName(name: string): void {
     }
 }
 
-export function resolveFallbackRequesterName(savedName: string, userEmail?: string | null): string {
-    const cleanedSaved = (savedName || '').trim();
-    if (cleanedSaved) return cleanedSaved;
-    const cleanedEmail = (userEmail || '').trim();
-    if (cleanedEmail) return cleanedEmail;
-    return 'Workshop Manager';
+export function resolveFallbackRequesterName(savedName?: string | null): string {
+    return sanitizeRequesterLabel(savedName);
 }

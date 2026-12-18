@@ -22,6 +22,12 @@ export interface PushNotificationPayload {
 
 let vapidInitializedKey: string | null = null;
 
+const formatRequesterLabel = (raw?: string | null): string => {
+    const cleaned = (raw || '').trim();
+    if (!cleaned || cleaned.includes('@')) return 'Unknown';
+    return cleaned;
+};
+
 /**
  * Formats a concise native push notification payload for one or more newly created floor orders.
  */
@@ -45,11 +51,10 @@ export function formatFloorOrderPushPayload(
     if (orders.length === 1) {
         const order = orders[0];
         const qty = Number(order.quantity) || 1;
-        const requester = (order.requested_by || '').trim();
-        const requesterSuffix = requester ? ` · By ${requester}` : '';
+        const requester = formatRequesterLabel(order.requested_by);
         return {
             title: 'New Floor Order Placed',
-            body: `${order.item_name} (Qty ${qty})${requesterSuffix}`,
+            body: `${order.item_name} (Qty ${qty}) · By ${requester}`,
             url,
             tag,
             unreadCount,
@@ -64,12 +69,16 @@ export function formatFloorOrderPushPayload(
         .join(', ');
     const extraCount = orders.length - 2;
     const summaryList = extraCount > 0 ? `${previewNames} +${extraCount} more` : previewNames;
-    const batchRequester = (orders.find(o => o.requested_by?.trim())?.requested_by || '').trim();
-    const batchRequesterSuffix = batchRequester ? ` · By ${batchRequester}` : '';
+    const batchRequester = formatRequesterLabel(
+        orders.find(o => {
+            const cleaned = (o.requested_by || '').trim();
+            return Boolean(cleaned && !cleaned.includes('@'));
+        })?.requested_by
+    );
 
     return {
         title: `${orders.length} New Floor Orders Placed`,
-        body: `${summaryList} (Total Qty ${totalQty})${batchRequesterSuffix}`,
+        body: `${summaryList} (Total Qty ${totalQty}) · By ${batchRequester}`,
         url,
         tag,
         unreadCount,
