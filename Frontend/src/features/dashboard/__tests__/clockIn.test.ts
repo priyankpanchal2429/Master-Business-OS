@@ -5,7 +5,10 @@ import {
     upsertEmployeeClockOut
 } from '../../payroll/payroll.service';
 import {
+    getEmployeeAttendanceState,
     resolveDefaultDailyPunchType,
+    sortAttendanceEmployees,
+    summarizeAttendanceCounts,
     validateClockOutAfterClockIn
 } from '../dailyClockIn.utils';
 import api from '../../../services/api';
@@ -77,6 +80,28 @@ describe('daily attendance clock-in & clock-out helpers', () => {
             employeeId: 'emp-1',
             timestamp: new Date('2026-12-11T18:15:00+05:30').toISOString(),
             source: 'WEB'
+        });
+    });
+
+    it('marks clocked-out employees as CLOCK_OUT, dims them behind active staff, and computes counts', () => {
+        const employees = [
+            { id: '3', name: 'Piyush', role: 'Helper', status: 'Absent', punchIn: '-', punchOut: '-' },
+            { id: '2', name: 'Kiran', role: 'Fitter', status: 'Present', punchIn: '09:00', punchOut: '18:00' },
+            { id: '1', name: 'Atul', role: 'Operator', status: 'Present', punchIn: '09:00', punchOut: '-' }
+        ];
+
+        expect(getEmployeeAttendanceState(employees[0])).toBe('ABSENT');
+        expect(getEmployeeAttendanceState(employees[1])).toBe('CLOCK_OUT');
+        expect(getEmployeeAttendanceState(employees[2])).toBe('PRESENT');
+
+        const sorted = sortAttendanceEmployees(employees);
+        expect(sorted.map(e => e.name)).toEqual(['Atul', 'Kiran', 'Piyush']);
+
+        expect(summarizeAttendanceCounts(employees)).toEqual({
+            onFloor: 1,
+            clockedOut: 1,
+            absent: 1,
+            presentTotal: 2
         });
     });
 });

@@ -14,7 +14,12 @@ import { NextPaydayCard } from './NextPaydayCard';
 import { BankStatusCard } from './BankStatusCard';
 import { DashboardHeroHeader } from './DashboardHeroHeader';
 import { DailyClockInModal } from './DailyClockInModal';
-import type { AttendanceEmployeeSummary } from './dailyClockIn.utils';
+import {
+    getEmployeeAttendanceState,
+    sortAttendanceEmployees,
+    summarizeAttendanceCounts,
+    type AttendanceEmployeeSummary,
+} from './dailyClockIn.utils';
 import { VehicleInsuranceWidget } from './VehicleInsuranceWidget';
 import {
     IElectricityMeter,
@@ -499,25 +504,47 @@ export const Dashboard: React.FC = () => {
                                     <span className="hidden sm:inline-block h-3 w-px bg-slate-200 dark:bg-dark-border ml-2" aria-hidden />
                                 </div>
                             )}
-                            <div className="flex items-center gap-2">
-                                <span className="text-[12px] font-bold text-zinc-600 dark:text-zinc-300">{attendanceStats.present} PRESENT</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-[12px] font-bold text-zinc-400 dark:text-zinc-400">{attendanceStats.absent} ABSENT</span>
-                            </div>
+                            {(() => {
+                                const counts =
+                                    attendanceStats.details.length > 0
+                                        ? summarizeAttendanceCounts(attendanceStats.details)
+                                        : {
+                                              onFloor: attendanceStats.present,
+                                              clockedOut: 0,
+                                              absent: attendanceStats.absent,
+                                              presentTotal: attendanceStats.present,
+                                          };
+                                return (
+                                    <>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[12px] font-bold text-emerald-600 dark:text-emerald-400">
+                                                {counts.onFloor} {counts.clockedOut > 0 ? 'ON FLOOR' : 'PRESENT'}
+                                            </span>
+                                        </div>
+                                        {counts.clockedOut > 0 && (
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-[12px] font-bold text-slate-500 dark:text-slate-300">
+                                                    {counts.clockedOut} CLOCKED OUT
+                                                </span>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-[12px] font-bold text-zinc-400 dark:text-zinc-400">
+                                                {counts.absent} ABSENT
+                                            </span>
+                                        </div>
+                                    </>
+                                );
+                            })()}
                         </div>
                     </div>
                     
                     <div className="grid grid-flow-col auto-cols-[minmax(112px,1fr)] gap-3 lg:gap-[2%] overflow-x-auto pb-2 pt-1 px-2">
-                        {(() => {
-                            return [...attendanceStats.details].sort((a, b) => {
-                                const aPres = a.status === 'Present' ? 1 : 0;
-                                const bPres = b.status === 'Present' ? 1 : 0;
-                                if (aPres !== bPres) return bPres - aPres;
-                                return (a.name || '').localeCompare(b.name || '');
-                            });
-                        })().map((emp, i) => {
+                        {sortAttendanceEmployees(attendanceStats.details).map((emp, i) => {
+                            const attendanceState = getEmployeeAttendanceState(emp);
                             const isPresent = emp.status === 'Present';
+                            const isActiveOnFloor = attendanceState === 'PRESENT';
+                            const isClockedOut = attendanceState === 'CLOCK_OUT';
                             const nameParts = (emp.name || '').split(' ');
                             const firstName = nameParts[0] || '';
                             const lastName = nameParts.slice(1).join(' ');
@@ -535,8 +562,8 @@ export const Dashboard: React.FC = () => {
                                         [
                                             !isPresent || emp.punchIn === '-'
                                                 ? `Click to log today's clock-in time for ${emp.name}`
-                                                : emp.punchOut && emp.punchOut !== '-'
-                                                ? `In ${formatTime12Hour(emp.punchIn, emp.punchIn)} · Out ${formatTime12Hour(emp.punchOut, emp.punchOut)} — click to update attendance for ${emp.name}`
+                                                : isClockedOut
+                                                ? `Clocked out (${formatTime12Hour(emp.punchIn, emp.punchIn)} – ${formatTime12Hour(emp.punchOut!, emp.punchOut!)}) — click to update attendance for ${emp.name}`
                                                 : `Clocked in at ${formatTime12Hour(emp.punchIn, emp.punchIn)} — click to log clock-out time for ${emp.name}`,
                                             birthdayBadge
                                                 ? `Birthday: ${birthdayBadge.formattedDate} (${birthdayBadge.countdownLabel})`
@@ -571,7 +598,7 @@ export const Dashboard: React.FC = () => {
                                             size={50} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`absolute inset-0 !w-full !h-full object-cover blur-lg scale-110 transition-opacity ${isPresent ? 'opacity-50' : 'grayscale opacity-20'}`} 
+                                            className={`absolute inset-0 !w-full !h-full object-cover blur-lg scale-110 transition-opacity ${isActiveOnFloor ? 'opacity-50' : 'grayscale opacity-20'}`} 
                                         />
                                         
                                         {/* Main Photo */}
@@ -582,7 +609,7 @@ export const Dashboard: React.FC = () => {
                                             size={220} 
                                             variant="simple"
                                             shape="square" 
-                                            className={`absolute inset-0 !w-full !h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isPresent ? 'opacity-100' : 'grayscale opacity-45'}`} 
+                                            className={`absolute inset-0 !w-full !h-full object-cover object-top contrast-125 mix-blend-multiply dark:mix-blend-normal ${isActiveOnFloor ? 'opacity-100' : 'grayscale opacity-45'}`} 
                                         />
                                         
                                         {/* Gradient to ensure text readability */}
@@ -619,8 +646,20 @@ export const Dashboard: React.FC = () => {
                                     </div>
 
                                     {/* Bottom Block */}
-                                    <div className={`absolute bottom-0 inset-x-0 h-[28px] flex items-center justify-center text-white tracking-[0.2em] text-[9px] font-bold z-20 ${isPresent ? 'bg-emerald-500' : 'bg-neutral-900'}`}>
-                                        {isPresent ? 'PRESENT' : 'ABSENT'}
+                                    <div
+                                        className={`absolute bottom-0 inset-x-0 h-[28px] flex items-center justify-center text-white tracking-[0.2em] text-[9px] font-bold z-20 ${
+                                            isActiveOnFloor
+                                                ? 'bg-emerald-500'
+                                                : isClockedOut
+                                                ? 'bg-slate-600 dark:bg-slate-700'
+                                                : 'bg-neutral-900'
+                                        }`}
+                                    >
+                                        {isActiveOnFloor
+                                            ? 'PRESENT'
+                                            : isClockedOut
+                                            ? 'CLOCK OUT'
+                                            : 'ABSENT'}
                                     </div>
                                 </button>
                             );
@@ -691,19 +730,19 @@ export const Dashboard: React.FC = () => {
                 onSaved={(employeeId, punchType, savedTimeHHmm) => {
                     // Apply immediate optimistic UI update so modal closes without waiting on full dashboard analytics
                     setAttendanceStats(prev => {
-                        const updatedDetails = prev.details
-                            .map(emp => {
+                        const updatedDetails = sortAttendanceEmployees(
+                            prev.details.map(emp => {
                                 if (emp.id !== employeeId) return emp;
                                 return punchType === 'IN'
                                     ? { ...emp, status: 'Present', punchIn: savedTimeHHmm }
                                     : { ...emp, status: 'Present', punchOut: savedTimeHHmm };
                             })
-                            .sort((a, b) => Number(b.status === 'Present') - Number(a.status === 'Present'));
-                        const presentCount = updatedDetails.filter(emp => emp.status === 'Present').length;
+                        );
+                        const counts = summarizeAttendanceCounts(updatedDetails);
                         const nextStats = {
                             ...prev,
-                            present: presentCount,
-                            absent: Math.max(0, updatedDetails.length - presentCount),
+                            present: counts.presentTotal,
+                            absent: counts.absent,
                             details: updatedDetails
                         };
                         try {

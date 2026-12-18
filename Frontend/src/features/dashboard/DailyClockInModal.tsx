@@ -219,14 +219,16 @@ export const DailyClockInModal: React.FC<DailyClockInModalProps> = ({
                     </span>
                     <span
                         className={`font-bold tabular-nums ${
-                            hasClockIn
+                            hasClockOut
+                                ? 'text-slate-600 dark:text-slate-300'
+                                : hasClockIn
                                 ? 'text-emerald-600 dark:text-emerald-400'
                                 : 'text-rose-600 dark:text-rose-400'
                         }`}
                     >
                         {hasClockIn
                             ? hasClockOut
-                                ? `In ${formatTime12Hour(employee.punchIn, employee.punchIn)} · Out ${formatTime12Hour(employee.punchOut, employee.punchOut || '')}`
+                                ? `Clocked Out · ${formatTime12Hour(employee.punchIn, employee.punchIn)} – ${formatTime12Hour(employee.punchOut, employee.punchOut || '')}`
                                 : `Present · In ${formatTime12Hour(employee.punchIn, employee.punchIn)}`
                             : 'Absent'}
                     </span>
