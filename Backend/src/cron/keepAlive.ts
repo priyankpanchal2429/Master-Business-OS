@@ -12,7 +12,7 @@ export const initKeepAliveCron = () => {
         return;
     }
 
-    const BACKEND_URL = process.env.RENDER_EXTERNAL_URL || 'https://master-business-os.onrender.com';
+    const BACKEND_URL = process.env.RENDER_EXTERNAL_URL || 'https://master-business-os-ubqy.onrender.com';
 
     // Run every 5 minutes: "*/5 * * * *"
     cron.schedule('*/5 * * * *', async () => {

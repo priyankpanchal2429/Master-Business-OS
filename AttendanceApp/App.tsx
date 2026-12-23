@@ -8,7 +8,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
 import { Feather, Ionicons } from '@expo/vector-icons';
 
-const API_URL = 'https://master-business-os.onrender.com/api';
+const API_URL = 'https://master-business-os-ubqy.onrender.com/api';
 const PRIMARY_COLOR = '#1C47C5';
 const BG_COLOR = '#F6F8FC';
 const SCREEN_WIDTH = Dimensions.get('window').width;

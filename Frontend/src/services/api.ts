@@ -43,7 +43,7 @@ const getApiBaseUrl = (): string => {
     }
 
     // Fallback for production without env var (will likely fail, but provides clear error)
-    return 'https://master-business-os.onrender.com/api';
+    return 'https://master-business-os-ubqy.onrender.com/api';
 };
 
 const API_URL = getApiBaseUrl();

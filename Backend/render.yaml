@@ -4,7 +4,7 @@ services:
     env: node
     region: oregon
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /health
     envVars:
@@ -12,11 +12,21 @@ services:
         value: production
       - key: PORT
         value: 5001
+      - key: FRONTEND_URL
+        value: https://master-business-os.vercel.app
+      - key: DB_VALIDATE
+        value: true
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: JWT_EXPIRES_IN
         value: 1h
       - key: JWT_REFRESH_EXPIRES_IN
         value: 7d
       - key: MONGODB_URI
         sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: https://master-business-os.vercel.app

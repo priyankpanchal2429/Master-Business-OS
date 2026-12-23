@@ -66,7 +66,7 @@ app.use(cors({
 
         const allowedOrigins = [
             'http://localhost:5173', 'http://127.0.0.1:5173',
-            'https://master-business-os.vercel.app', 'https://master-business-os.onrender.com'
+            'https://master-business-os.vercel.app', 'https://master-business-os-ubqy.onrender.com'
         ];
 
         // Allow Localhost, Local IPs (192.168.x.x, 10.x.x.x), and Explicit Allow List
